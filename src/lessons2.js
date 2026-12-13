@@ -4,7 +4,7 @@ LESSONS.push(
 {
   id: 22, title: "モジュールとcrate", goal: "コードを分割し、外部ライブラリを使う",
   points: [
-    "<b>crate</b> = パッケージ（npm パッケージ / gem / Go module に相当）。",
+    "<b>crate</b> = パッケージ（npm パッケージ / gem に相当）。",
     "外部crateは <code>Cargo.toml</code> の <code>[dependencies]</code> に書く（<code>cargo add clap</code> で自動追記）。",
     "<code>mod</code> でモジュールを作る。中身は<b>デフォルト非公開</b>で、<code>pub</code> で公開。",
     "<code>use</code> で長いパスを短くする。別ファイル <code>src/utils.rs</code> は <code>mod utils;</code> で読み込む。"
@@ -25,8 +25,7 @@ fn main() {
     println!("{}", square(4));
 }`,
   compare: [["TS", "<code>export</code> / <code>import</code>（ファイル＝モジュール）"],
-            ["Ruby", "<code>module</code> と <code>require</code>。メソッドはデフォルト公開"],
-            ["Go", "大文字始まりで公開、package 単位。Rustは <code>pub</code> で明示"]],
+            ["Ruby", "<code>module</code> と <code>require</code>。メソッドはデフォルト公開"]],
   quiz: [
     { q: "main から <code>math::secret()</code> を呼ぶと？",
       choices: ["コンパイルエラー（非公開）", "42 が返る", "実行時にpanic", "警告だけ"],
@@ -67,8 +66,7 @@ fn main() {
 }`,
   play: false,
   compare: [["TS", "<code>process.argv</code>（[0] は node）、ライブラリは commander"],
-            ["Ruby", "<code>ARGV</code>（プログラム名を含まない）、OptionParser / Thor"],
-            ["Go", "<code>os.Args</code>、標準の flag、cobra"]],
+            ["Ruby", "<code>ARGV</code>（プログラム名を含まない）、OptionParser / Thor"]],
   quiz: [
     { q: "<code>cargo run -- Yu</code> と実行。<code>env::args().collect::&lt;Vec&lt;String&gt;&gt;()</code> の <code>[1]</code> は？",
       choices: ["\"Yu\"", "プログラムのパス", "\"--\"", "\"run\""],
@@ -106,8 +104,7 @@ fn main() -> io::Result<()> {
 }`,
   play: false,
   compare: [["TS", "<code>fs.readFileSync</code> / <code>readline</code>"],
-            ["Ruby", "<code>File.read</code> / <code>File.foreach</code>"],
-            ["Go", "<code>os.ReadFile</code> / <code>bufio.Scanner</code>"]],
+            ["Ruby", "<code>File.read</code> / <code>File.foreach</code>"]],
   quiz: [
     { q: "<code>fs::read_to_string(\"a.txt\")</code> の戻り値の型は？",
       choices: ["io::Result<String>", "String", "Option<String>", "&str"],
@@ -147,8 +144,7 @@ fn main() -> Result<(), serde_json::Error> {
     Ok(())
 }`,
   compare: [["TS", "<code>JSON.parse</code> は型チェックなし（zod などで別途検証）"],
-            ["Ruby", "<code>to_json</code> / <code>JSON.parse</code>（Hash になる）"],
-            ["Go", "<code>json.Marshal</code> + <code>`json:\"id\"`</code> タグ。Rustは型が合わなければ<b>読み込み時にエラー</b>"]],
+            ["Ruby", "<code>to_json</code> / <code>JSON.parse</code>（Hash になる）"]],
   quiz: [
     { q: "<code>serde_json::to_string(&t)</code> の結果は？（id:1, title:\"Rust\", done:false）",
       choices: ["{\"id\":1,\"title\":\"Rust\",\"done\":false}", "Todo { id: 1, title: \"Rust\", done: false }", "{id:1,title:Rust,done:false}", "[1,\"Rust\",false]"],
@@ -186,8 +182,7 @@ fn main() {
     }
 }`,
   compare: [["TS", "<code>class NotFound extends Error</code>"],
-            ["Ruby", "<code>class NotFound &lt; StandardError</code>"],
-            ["Go", "<code>fmt.Errorf(\"読めません: %w\", err)</code> ≒ <code>.context()</code>、<code>errors.Is</code> ≒ match"]],
+            ["Ruby", "<code>class NotFound &lt; StandardError</code>"]],
   quiz: [
     { q: "anyhow と thiserror の使い分けは？",
       choices: ["アプリは anyhow、ライブラリは thiserror", "アプリは thiserror、ライブラリは anyhow", "どちらか片方だけ使う決まり", "非同期なら anyhow"],
@@ -232,12 +227,11 @@ mod tests {
 fn main() {}`,
   play: false,
   compare: [["TS", "Jest / Vitest：<code>expect(add(2, 3)).toBe(5)</code>"],
-            ["Ruby", "RSpec / minitest（別ファイル）"],
-            ["Go", "<code>func TestAdd(t *testing.T)</code> を <code>_test.go</code> に。Rustは<b>同じファイル</b>に書くのが普通"]],
+            ["Ruby", "RSpec / minitest（別ファイル）。Rustは<b>同じファイル</b>に書くのが普通"]],
   quiz: [
     { q: "<code>cargo test</code> で実行されるのは？",
       choices: ["#[test] が付いた関数", "test で始まる名前の関数すべて", "tests フォルダの main 関数", "pub な関数すべて"],
-      answer: 0, why: "名前ではなく属性で判定する（Goは名前で判定）。" },
+      answer: 0, why: "ファイル名や関数名ではなく属性で判定する（Jest や RSpec はファイル名で探す）。" },
     { q: "<code>#[cfg(test)]</code> の意味は？",
       choices: ["テストのときだけコンパイルされる", "テストをスキップする", "テストを並列実行する", "本番でもテストを実行する"],
       answer: 0, why: "通常のビルドにはテストコードが含まれない。" },
@@ -348,8 +342,7 @@ fn main() {
     let b = Rc::clone(&a);
     println!("{} {}", b, Rc::strong_count(&a));
 }`,
-  compare: [["TS / Ruby / Go", "GCがあるので、すべてのオブジェクトが最初から「Rc / Arc」のようなもの"],
-            ["Go", "ポインタ <code>*T</code> は Box に近いが、複数で共有してもGCが面倒を見る"]],
+  compare: [["TS / Ruby", "GCがあるので、すべてのオブジェクトが最初から「Rc / Arc」のようなもの"]],
   quiz: [
     { q: "最後の strong_count は？", code: `let a = Rc::new(5);\nlet b = Rc::clone(&a);\n{\n    let c = Rc::clone(&a);\n}\nprintln!("{}", Rc::strong_count(&a));`,
       choices: ["2", "3", "1", "0"],
@@ -388,9 +381,8 @@ fn main() {
     }
     println!("{}", *counter.lock().unwrap());
 }`,
-  compare: [["Go", "goroutine + <code>sync.Mutex</code>。ロックし忘れてもコンパイルは通る → Rustは<b>ロックしないと値に触れない</b>"],
-            ["Ruby", "Thread + Mutex（GVLがあるのでCPU並列は限定的）"],
-            ["TS", "基本シングルスレッド。並列は Worker"]],
+  compare: [["TS", "基本シングルスレッド。CPU並列は Worker（データはコピーして渡す）"],
+            ["Ruby", "Thread + Mutex。ロックし忘れても動いてしまう → Rustは<b>ロックしないと値に触れない</b>"]],
   quiz: [
     { q: "上のコードの出力は？",
       choices: ["10", "0", "1〜10 のどれか（毎回変わる）", "コンパイルエラー"],
@@ -428,8 +420,7 @@ async fn main() {
     println!("{b} {c}");
 }`,
   compare: [["TS", "Promise は<b>作った瞬間に走り出す</b>。Rust の Future は await されるまで動かない。<code>Promise.all</code> ≒ <code>join!</code>"],
-            ["Ruby", "Thread / Fiber、async gem"],
-            ["Go", "goroutine と channel。async/await はない"]],
+            ["Ruby", "Thread / Fiber、async gem"]],
   quiz: [
     { q: "main の中で <code>fetch(1);</code>（await なし）と書くと？",
       choices: ["何も実行されない（未使用の Future の警告）", "裏で実行される", "コンパイルエラー", "同期的に実行される"],
@@ -473,8 +464,7 @@ async fn main() {
 }`,
   play: false,
   compare: [["TS", "Express：<code>app.get(\"/users/:id\", (req, res) =&gt; ...)</code>"],
-            ["Ruby", "Sinatra：<code>get \"/users/:id\" do ... end</code>"],
-            ["Go", "net/http：<code>mux.HandleFunc(\"GET /users/{id}\", ...)</code> — パスの書き方はGoと同じ"]],
+            ["Ruby", "Sinatra：<code>get \"/users/:id\" do ... end</code>"]],
   quiz: [
     { q: "<code>GET /users/42</code> のレスポンスは？",
       choices: ["user 42", "Hello, axum!", "404", "{\"id\":42}"],
@@ -519,8 +509,7 @@ async fn main() {
 }`,
   play: false,
   compare: [["TS", "<code>res.status(201).json(todo)</code>。入力の検証は zod などで別途"],
-            ["Ruby", "<code>render json: todo, status: :created</code>"],
-            ["Go", "<code>json.NewDecoder(r.Body).Decode(&amp;t)</code> とエラー処理を手で書く"]],
+            ["Ruby", "<code>render json: todo, status: :created</code>"]],
   quiz: [
     { q: "<code>POST /todos</code> に <code>{\"title\":\"Rust\"}</code> を送ると？",
       choices: ["201 と {\"id\":1,\"title\":\"Rust\",\"done\":false}", "200 と {\"title\":\"Rust\"}", "201 と空のボディ", "400"],
@@ -568,8 +557,7 @@ async fn main() {
 }`,
   play: false,
   compare: [["TS", "Express はシングルスレッドなのでグローバル変数で済む"],
-            ["Ruby", "Rails はプロセスが複数なので DB や Redis に置く"],
-            ["Go", "構造体 + <code>sync.Mutex</code> をハンドラのレシーバに持たせる"]],
+            ["Ruby", "Rails はプロセスが複数なので DB や Redis に置く"]],
   quiz: [
     { q: "サーバー起動後、3回目のアクセスのレスポンスは？",
       choices: ["3 回目", "1 回目", "0 回目", "毎回 1 回目"],
@@ -619,8 +607,7 @@ async fn main() -> Result<(), sqlx::Error> {
 }`,
   play: false,
   compare: [["TS", "Prisma / Drizzle / knex"],
-            ["Ruby", "ActiveRecord（ORM。SQLはほぼ書かない）"],
-            ["Go", "database/sql や sqlx — Rustの sqlx は<b>Goの sqlx に近い</b>「SQLを書く」派"]],
+            ["Ruby", "ActiveRecord（ORM。SQLはほぼ書かない）→ sqlx は「SQLを自分で書く」派。ORMが欲しければ SeaORM / Diesel"]],
   quiz: [
     { q: "<code>.bind(\"Rust\")</code> の役割は？",
       choices: ["? の位置に値を安全に埋め込む（SQLインジェクション対策）", "結果を変数に結びつける", "テーブルを作る", "トランザクションを開始する"],

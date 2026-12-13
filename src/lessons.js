@@ -5,10 +5,10 @@ const LESSONS = [
 {
   id: 1, title: "Hello, Rust", goal: "プログラムの入口と println! を知る",
   points: [
-    "実行は <code>fn main()</code> から始まる（Goの <code>func main()</code> と同じ）。",
+    "実行は <code>fn main()</code> から始まる（Rubyと違い、ファイルの上から順には実行されない）。",
     "<code>println!</code> の <code>!</code> は<b>マクロ</b>の印。関数ではない。",
     "<code>{}</code> に値を埋め込む。<code>{name}</code> のように変数名を直接書くこともできる。",
-    "プロジェクトは <code>cargo new hello</code> で作り、<code>cargo run</code> で実行（npm / go mod に相当）。"
+    "プロジェクトは <code>cargo new hello</code> で作り、<code>cargo run</code> で実行（npm / bundler に相当）。"
   ],
   code: `fn main() {
     let name = "Rust";
@@ -440,7 +440,7 @@ fn main() {
   id: 15, title: "Result と ? 演算子", goal: "例外を使わないエラー処理",
   points: [
     "失敗しうる処理は <code>Result&lt;T, E&gt;</code> = <code>Ok(値)</code> か <code>Err(エラー)</code> を返す。",
-    "Rust に try/catch はない（Goの <code>val, err :=</code> に近い発想）。",
+    "Rust に try/catch や raise/rescue はない。エラーは<b>戻り値</b>で返す。",
     "<code>?</code> を付けると、Err ならその場で関数から Err を返し、Ok なら中身を取り出す。",
     "<code>?</code> は Result を返す関数の中でだけ使える。"
   ],
@@ -461,7 +461,7 @@ fn main() {
       answer: 0, why: "成功時は Ok で包んで返す。" },
     { q: "<code>?</code> の働きは？",
       choices: ["Err ならその関数から即 Err を返し、Ok なら中身を取り出す", "エラーを無視して続行する", "panic させる", "None に変換する"],
-      answer: 0, why: "Goの <code>if err != nil { return err }</code> を1文字で書ける。" },
+      answer: 0, why: "TSなら try/catch で包む処理を、1文字で「失敗したら呼び出し元へ返す」と書ける。" },
     { q: "戻り値のない <code>fn main()</code> の中で <code>?</code> を使うと？",
       choices: ["コンパイルエラー", "普通に動く", "警告だけ", "エラー時に自動で表示される"],
       answer: 0, why: "main を <code>-> Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt;</code> にすれば使える。" }
@@ -531,7 +531,7 @@ fn main() {
 {
   id: 18, title: "trait", goal: "共通の振る舞いを定義する",
   points: [
-    "<code>trait</code> は TS / Go の <b>interface</b> に近い。",
+    "<code>trait</code> は TS の <b>interface</b> や Ruby の module（mixin）に近い。",
     "<code>impl トレイト for 型 { ... }</code> で実装する。",
     "トレイトにデフォルト実装を書ける。実装側は必要なものだけ書けばよい。",
     "必須メソッドを実装し忘れるとコンパイルエラー。"

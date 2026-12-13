@@ -1,12 +1,25 @@
 // Rust 10分 — アプリ本体
 (function () {
-  for (const l of LESSONS) if (COMPARE[l.id] && !l.compare) l.compare = COMPARE[l.id];
-
   const PARTS = [
-    { name: "基礎", from: 1, to: 5 }, { name: "所有権", from: 6, to: 10 },
-    { name: "データ設計", from: 11, to: 15 }, { name: "実用", from: 16, to: 21 },
-    { name: "CLIを作る", from: 22, to: 28 }, { name: "Webサーバーを作る", from: 29, to: 36 }
+    { name: "基礎", ids: [1, 2, 3, 4, 5, 101] },
+    { name: "所有権", ids: [6, 7, 8, 9, 10, 102] },
+    { name: "データ設計", ids: [11, 12, 13, 14, 15, 103] },
+    { name: "実用", ids: [16, 17, 18, 19, 20, 21, 104] },
+    { name: "CLIを作る", ids: [22, 23, 24, 25, 26, 27, 28, 105] },
+    { name: "Webサーバーを作る", ids: [29, 30, 31, 32, 33, 34, 35, 36, 106] }
   ];
+  const byId = {};
+  for (const l of LESSONS) {
+    if (COMPARE[l.id] && !l.compare) l.compare = COMPARE[l.id];
+    if (BUGS[l.id]) l.bug = BUGS[l.id];
+    if (EXTRA_QUIZ[l.id] && l.quiz.length === 3) l.quiz.push(EXTRA_QUIZ[l.id]);
+    byId[l.id] = l;
+  }
+  const ORDERED = PARTS.flatMap(p => p.ids.map(id => byId[id]));
+  ORDERED.forEach((l, i) => l.day = i + 1);
+  LESSONS.length = 0;
+  LESSONS.push(...ORDERED);
+
   const INTERVALS = [1, 3, 7, 14, 30];
   const KEY = "rust10:v1";
 
@@ -88,17 +101,17 @@
     const reviews = dueReviews(null, 99).length;
     let hero;
     if (!nx) hero = `<div class="hero"><div class="tag">完走</div><h2>全${LESSONS.length}レッスン完了！</h2><p>復習は毎日ここから続けられます。</p>${reviews ? `<button class="btn" data-act="review">復習 ${Math.min(reviews, 5)}問</button>` : ""}</div>`;
-    else if (dt > 0) hero = `<div class="hero"><div class="tag ok">今日のぶん完了 ✓</div><h2>余裕があれば次へ</h2><p>Day ${nx.id}「${nx.title}」</p><button class="btn ghost" data-open="${nx.id}">次へ進む</button></div>`;
-    else hero = `<div class="hero"><div class="tag">今日のレッスン</div><h2>Day ${nx.id}　${nx.title}</h2><p>${nx.goal}</p><button class="btn" data-open="${nx.id}">はじめる（約7分）</button></div>`;
+    else if (dt > 0) hero = `<div class="hero"><div class="tag ok">今日のぶん完了 ✓</div><h2>余裕があれば次へ</h2><p>Day ${nx.day}「${nx.title}」</p><button class="btn ghost" data-open="${nx.id}">次へ進む</button></div>`;
+    else hero = `<div class="hero"><div class="tag">今日のレッスン</div><h2>Day ${nx.day}　${nx.title}</h2><p>${nx.goal}</p><button class="btn" data-open="${nx.id}">はじめる（約7分）</button></div>`;
 
     const parts = PARTS.map(p => {
-      const ls = LESSONS.filter(l => l.id >= p.from && l.id <= p.to);
+      const ls = p.ids.map(id => byId[id]);
       const n = ls.filter(l => isDone(l.id)).length;
       const items = ls.map(l => {
         const d = isDone(l.id), open = d || (nx && l.id === nx.id);
-        return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}" ${open ? `data-open="${l.id}"` : ""}><span class="num">${l.id}</span><span>${l.title}</span><span class="mk">${d ? "✓" : open ? "›" : ""}</span></li>`;
+        return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}" ${open ? `data-open="${l.id}"` : ""}><span class="num">${l.day}</span><span>${l.versus ? '<i class="vs">比較</i>' : ""}${l.title}</span><span class="mk">${d ? "✓" : open ? "›" : ""}</span></li>`;
       }).join("");
-      return `<details ${n < ls.length && (!nx || nx.id >= p.from) && (!nx || nx.id <= p.to) ? "open" : ""}><summary>${p.name}<span>${n}/${ls.length}</span></summary><ul class="list">${items}</ul></details>`;
+      return `<details ${nx && p.ids.includes(nx.id) ? "open" : ""}><summary>${p.name}<span>${n}/${ls.length}</span></summary><ul class="list">${items}</ul></details>`;
     }).join("");
 
     view(`
@@ -147,25 +160,26 @@
     if (kind === "rev") {
       const k = run.i - (run.reviewOnly ? 0 : 1 + run.quiz.length);
       const r = run.reviews[k];
-      return ask(r, `復習 · Day ${r.lesson.id} ${r.lesson.title}`, true);
+      return ask(r, `復習 · Day ${r.lesson.day} ${r.lesson.title}`, true);
     }
     return finish();
   }
 
   function learn() {
     const l = run.l;
-    const cmp = l.compare ? `<h3 class="sec">TS / Ruby / Go と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
+    const cmp = l.compare ? `<h3 class="sec">TS / Ruby と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
     const play = l.play === false
       ? `<p class="note">※ このコードは手元の <code>cargo run</code> で動かす想定です（Playgroundでは動きません）</p>`
       : `<a class="link" href="${playUrl(l.code)}" target="_blank" rel="noopener">Playgroundで動かす ↗</a>`;
     view(`${progress()}
-      <div class="tag">Day ${l.id}</div>
+      <div class="tag">Day ${l.day}${l.versus ? "　·　比較で見るRust" : ""}</div>
       <h2>${l.title}</h2>
       <p class="goal">${l.goal}</p>
       <ul class="points">${l.points.map(p => `<li>${p}</li>`).join("")}</ul>
       ${codeBlock(l.code)}
       ${play}
       ${cmp}
+      ${l.bug ? `<h3 class="sec">${l.bug.lang} でありがちなバグ</h3>${codeBlock(l.bug.code)}<p class="bugtx">${l.bug.text}</p>` : ""}
       <button class="btn" data-act="next">クイズへ</button>`);
   }
 
@@ -206,7 +220,7 @@
       save();
     }
     const nx = nextLesson();
-    const more = !run.reviewOnly && nx ? `<button class="btn ghost" data-open="${nx.id}">余裕があれば次へ：Day ${nx.id} ${nx.title}</button>` : "";
+    const more = !run.reviewOnly && nx ? `<button class="btn ghost" data-open="${nx.id}">余裕があれば次へ：Day ${nx.day} ${nx.title}</button>` : "";
     view(`
       <div class="end">
         <div class="big">${run.score} / ${total}</div>

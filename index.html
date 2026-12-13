@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Rust 10分</title>
-<meta name="claude:search" content="Rustを1日5〜10分で学ぶ学習アプリ。毎日1レッスンの解説を読み、コードを読んで答えるクイズ3問と間違えた問題の復習を解く。TypeScript・Ruby・Goとの比較つきで、基礎からCLIツール、axumのWebサーバーまで36レッスン。ダークテーマのスマホ向けPWA。">
+<meta name="claude:search" content="Rustを1日5〜10分で学ぶ学習アプリ。毎日1レッスンの解説を読み、コードを読んで答えるクイズ3問と間違えた問題の復習を解く。TypeScript・Rubyとの比較やありがちなバグの例つきで、基礎からCLIツール、axumのWebサーバーまで42レッスン。ダークテーマのスマホ向けPWA。">
 
 <style>
 :root{--bg:#16130f;--card:#211d18;--line:#342e27;--tx:#efe7dc;--mut:#a89c8c;--acc:#f0743c;--ok:#5fbf7f;--ng:#e5605a;--rev:#7aa5e8;
@@ -64,6 +64,8 @@ pre.code code{background:none;padding:0;font-size:inherit}
 .fb{border-radius:12px;padding:12px 14px;margin-top:14px;background:var(--card)}
 .fb b{font-size:16px}.fb.ok b{color:var(--ok)}.fb.ng b{color:var(--ng)}.fb p{margin:4px 0 0;font-size:15px}
 textarea{width:100%;margin-top:12px;min-height:70px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px var(--mono)}
+.vs{font-style:normal;font-size:11px;font-weight:600;color:var(--rev);border:1px solid #3c4f6c;border-radius:6px;padding:0 5px;margin-right:6px;vertical-align:1px}
+.bugtx{font-size:14px;margin:-2px 0 8px}
 .end{text-align:center;padding-top:16vh}.end .big{font:600 54px var(--mono);color:var(--acc)}.end p{color:var(--mut)}
 </style>
 </head>
@@ -77,10 +79,10 @@ const LESSONS = [
 {
   id: 1, title: "Hello, Rust", goal: "プログラムの入口と println! を知る",
   points: [
-    "実行は <code>fn main()</code> から始まる（Goの <code>func main()</code> と同じ）。",
+    "実行は <code>fn main()</code> から始まる（Rubyと違い、ファイルの上から順には実行されない）。",
     "<code>println!</code> の <code>!</code> は<b>マクロ</b>の印。関数ではない。",
     "<code>{}</code> に値を埋め込む。<code>{name}</code> のように変数名を直接書くこともできる。",
-    "プロジェクトは <code>cargo new hello</code> で作り、<code>cargo run</code> で実行（npm / go mod に相当）。"
+    "プロジェクトは <code>cargo new hello</code> で作り、<code>cargo run</code> で実行（npm / bundler に相当）。"
   ],
   code: `fn main() {
     let name = "Rust";
@@ -512,7 +514,7 @@ fn main() {
   id: 15, title: "Result と ? 演算子", goal: "例外を使わないエラー処理",
   points: [
     "失敗しうる処理は <code>Result&lt;T, E&gt;</code> = <code>Ok(値)</code> か <code>Err(エラー)</code> を返す。",
-    "Rust に try/catch はない（Goの <code>val, err :=</code> に近い発想）。",
+    "Rust に try/catch や raise/rescue はない。エラーは<b>戻り値</b>で返す。",
     "<code>?</code> を付けると、Err ならその場で関数から Err を返し、Ok なら中身を取り出す。",
     "<code>?</code> は Result を返す関数の中でだけ使える。"
   ],
@@ -533,7 +535,7 @@ fn main() {
       answer: 0, why: "成功時は Ok で包んで返す。" },
     { q: "<code>?</code> の働きは？",
       choices: ["Err ならその関数から即 Err を返し、Ok なら中身を取り出す", "エラーを無視して続行する", "panic させる", "None に変換する"],
-      answer: 0, why: "Goの <code>if err != nil { return err }</code> を1文字で書ける。" },
+      answer: 0, why: "TSなら try/catch で包む処理を、1文字で「失敗したら呼び出し元へ返す」と書ける。" },
     { q: "戻り値のない <code>fn main()</code> の中で <code>?</code> を使うと？",
       choices: ["コンパイルエラー", "普通に動く", "警告だけ", "エラー時に自動で表示される"],
       answer: 0, why: "main を <code>-> Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt;</code> にすれば使える。" }
@@ -603,7 +605,7 @@ fn main() {
 {
   id: 18, title: "trait", goal: "共通の振る舞いを定義する",
   points: [
-    "<code>trait</code> は TS / Go の <b>interface</b> に近い。",
+    "<code>trait</code> は TS の <b>interface</b> や Ruby の module（mixin）に近い。",
     "<code>impl トレイト for 型 { ... }</code> で実装する。",
     "トレイトにデフォルト実装を書ける。実装側は必要なものだけ書けばよい。",
     "必須メソッドを実装し忘れるとコンパイルエラー。"
@@ -748,7 +750,7 @@ LESSONS.push(
 {
   id: 22, title: "モジュールとcrate", goal: "コードを分割し、外部ライブラリを使う",
   points: [
-    "<b>crate</b> = パッケージ（npm パッケージ / gem / Go module に相当）。",
+    "<b>crate</b> = パッケージ（npm パッケージ / gem に相当）。",
     "外部crateは <code>Cargo.toml</code> の <code>[dependencies]</code> に書く（<code>cargo add clap</code> で自動追記）。",
     "<code>mod</code> でモジュールを作る。中身は<b>デフォルト非公開</b>で、<code>pub</code> で公開。",
     "<code>use</code> で長いパスを短くする。別ファイル <code>src/utils.rs</code> は <code>mod utils;</code> で読み込む。"
@@ -769,8 +771,7 @@ fn main() {
     println!("{}", square(4));
 }`,
   compare: [["TS", "<code>export</code> / <code>import</code>（ファイル＝モジュール）"],
-            ["Ruby", "<code>module</code> と <code>require</code>。メソッドはデフォルト公開"],
-            ["Go", "大文字始まりで公開、package 単位。Rustは <code>pub</code> で明示"]],
+            ["Ruby", "<code>module</code> と <code>require</code>。メソッドはデフォルト公開"]],
   quiz: [
     { q: "main から <code>math::secret()</code> を呼ぶと？",
       choices: ["コンパイルエラー（非公開）", "42 が返る", "実行時にpanic", "警告だけ"],
@@ -811,8 +812,7 @@ fn main() {
 }`,
   play: false,
   compare: [["TS", "<code>process.argv</code>（[0] は node）、ライブラリは commander"],
-            ["Ruby", "<code>ARGV</code>（プログラム名を含まない）、OptionParser / Thor"],
-            ["Go", "<code>os.Args</code>、標準の flag、cobra"]],
+            ["Ruby", "<code>ARGV</code>（プログラム名を含まない）、OptionParser / Thor"]],
   quiz: [
     { q: "<code>cargo run -- Yu</code> と実行。<code>env::args().collect::&lt;Vec&lt;String&gt;&gt;()</code> の <code>[1]</code> は？",
       choices: ["\"Yu\"", "プログラムのパス", "\"--\"", "\"run\""],
@@ -850,8 +850,7 @@ fn main() -> io::Result<()> {
 }`,
   play: false,
   compare: [["TS", "<code>fs.readFileSync</code> / <code>readline</code>"],
-            ["Ruby", "<code>File.read</code> / <code>File.foreach</code>"],
-            ["Go", "<code>os.ReadFile</code> / <code>bufio.Scanner</code>"]],
+            ["Ruby", "<code>File.read</code> / <code>File.foreach</code>"]],
   quiz: [
     { q: "<code>fs::read_to_string(\"a.txt\")</code> の戻り値の型は？",
       choices: ["io::Result<String>", "String", "Option<String>", "&str"],
@@ -891,8 +890,7 @@ fn main() -> Result<(), serde_json::Error> {
     Ok(())
 }`,
   compare: [["TS", "<code>JSON.parse</code> は型チェックなし（zod などで別途検証）"],
-            ["Ruby", "<code>to_json</code> / <code>JSON.parse</code>（Hash になる）"],
-            ["Go", "<code>json.Marshal</code> + <code>`json:\"id\"`</code> タグ。Rustは型が合わなければ<b>読み込み時にエラー</b>"]],
+            ["Ruby", "<code>to_json</code> / <code>JSON.parse</code>（Hash になる）"]],
   quiz: [
     { q: "<code>serde_json::to_string(&t)</code> の結果は？（id:1, title:\"Rust\", done:false）",
       choices: ["{\"id\":1,\"title\":\"Rust\",\"done\":false}", "Todo { id: 1, title: \"Rust\", done: false }", "{id:1,title:Rust,done:false}", "[1,\"Rust\",false]"],
@@ -930,8 +928,7 @@ fn main() {
     }
 }`,
   compare: [["TS", "<code>class NotFound extends Error</code>"],
-            ["Ruby", "<code>class NotFound &lt; StandardError</code>"],
-            ["Go", "<code>fmt.Errorf(\"読めません: %w\", err)</code> ≒ <code>.context()</code>、<code>errors.Is</code> ≒ match"]],
+            ["Ruby", "<code>class NotFound &lt; StandardError</code>"]],
   quiz: [
     { q: "anyhow と thiserror の使い分けは？",
       choices: ["アプリは anyhow、ライブラリは thiserror", "アプリは thiserror、ライブラリは anyhow", "どちらか片方だけ使う決まり", "非同期なら anyhow"],
@@ -976,12 +973,11 @@ mod tests {
 fn main() {}`,
   play: false,
   compare: [["TS", "Jest / Vitest：<code>expect(add(2, 3)).toBe(5)</code>"],
-            ["Ruby", "RSpec / minitest（別ファイル）"],
-            ["Go", "<code>func TestAdd(t *testing.T)</code> を <code>_test.go</code> に。Rustは<b>同じファイル</b>に書くのが普通"]],
+            ["Ruby", "RSpec / minitest（別ファイル）。Rustは<b>同じファイル</b>に書くのが普通"]],
   quiz: [
     { q: "<code>cargo test</code> で実行されるのは？",
       choices: ["#[test] が付いた関数", "test で始まる名前の関数すべて", "tests フォルダの main 関数", "pub な関数すべて"],
-      answer: 0, why: "名前ではなく属性で判定する（Goは名前で判定）。" },
+      answer: 0, why: "ファイル名や関数名ではなく属性で判定する（Jest や RSpec はファイル名で探す）。" },
     { q: "<code>#[cfg(test)]</code> の意味は？",
       choices: ["テストのときだけコンパイルされる", "テストをスキップする", "テストを並列実行する", "本番でもテストを実行する"],
       answer: 0, why: "通常のビルドにはテストコードが含まれない。" },
@@ -1092,8 +1088,7 @@ fn main() {
     let b = Rc::clone(&a);
     println!("{} {}", b, Rc::strong_count(&a));
 }`,
-  compare: [["TS / Ruby / Go", "GCがあるので、すべてのオブジェクトが最初から「Rc / Arc」のようなもの"],
-            ["Go", "ポインタ <code>*T</code> は Box に近いが、複数で共有してもGCが面倒を見る"]],
+  compare: [["TS / Ruby", "GCがあるので、すべてのオブジェクトが最初から「Rc / Arc」のようなもの"]],
   quiz: [
     { q: "最後の strong_count は？", code: `let a = Rc::new(5);\nlet b = Rc::clone(&a);\n{\n    let c = Rc::clone(&a);\n}\nprintln!("{}", Rc::strong_count(&a));`,
       choices: ["2", "3", "1", "0"],
@@ -1132,9 +1127,8 @@ fn main() {
     }
     println!("{}", *counter.lock().unwrap());
 }`,
-  compare: [["Go", "goroutine + <code>sync.Mutex</code>。ロックし忘れてもコンパイルは通る → Rustは<b>ロックしないと値に触れない</b>"],
-            ["Ruby", "Thread + Mutex（GVLがあるのでCPU並列は限定的）"],
-            ["TS", "基本シングルスレッド。並列は Worker"]],
+  compare: [["TS", "基本シングルスレッド。CPU並列は Worker（データはコピーして渡す）"],
+            ["Ruby", "Thread + Mutex。ロックし忘れても動いてしまう → Rustは<b>ロックしないと値に触れない</b>"]],
   quiz: [
     { q: "上のコードの出力は？",
       choices: ["10", "0", "1〜10 のどれか（毎回変わる）", "コンパイルエラー"],
@@ -1172,8 +1166,7 @@ async fn main() {
     println!("{b} {c}");
 }`,
   compare: [["TS", "Promise は<b>作った瞬間に走り出す</b>。Rust の Future は await されるまで動かない。<code>Promise.all</code> ≒ <code>join!</code>"],
-            ["Ruby", "Thread / Fiber、async gem"],
-            ["Go", "goroutine と channel。async/await はない"]],
+            ["Ruby", "Thread / Fiber、async gem"]],
   quiz: [
     { q: "main の中で <code>fetch(1);</code>（await なし）と書くと？",
       choices: ["何も実行されない（未使用の Future の警告）", "裏で実行される", "コンパイルエラー", "同期的に実行される"],
@@ -1217,8 +1210,7 @@ async fn main() {
 }`,
   play: false,
   compare: [["TS", "Express：<code>app.get(\"/users/:id\", (req, res) =&gt; ...)</code>"],
-            ["Ruby", "Sinatra：<code>get \"/users/:id\" do ... end</code>"],
-            ["Go", "net/http：<code>mux.HandleFunc(\"GET /users/{id}\", ...)</code> — パスの書き方はGoと同じ"]],
+            ["Ruby", "Sinatra：<code>get \"/users/:id\" do ... end</code>"]],
   quiz: [
     { q: "<code>GET /users/42</code> のレスポンスは？",
       choices: ["user 42", "Hello, axum!", "404", "{\"id\":42}"],
@@ -1263,8 +1255,7 @@ async fn main() {
 }`,
   play: false,
   compare: [["TS", "<code>res.status(201).json(todo)</code>。入力の検証は zod などで別途"],
-            ["Ruby", "<code>render json: todo, status: :created</code>"],
-            ["Go", "<code>json.NewDecoder(r.Body).Decode(&amp;t)</code> とエラー処理を手で書く"]],
+            ["Ruby", "<code>render json: todo, status: :created</code>"]],
   quiz: [
     { q: "<code>POST /todos</code> に <code>{\"title\":\"Rust\"}</code> を送ると？",
       choices: ["201 と {\"id\":1,\"title\":\"Rust\",\"done\":false}", "200 と {\"title\":\"Rust\"}", "201 と空のボディ", "400"],
@@ -1312,8 +1303,7 @@ async fn main() {
 }`,
   play: false,
   compare: [["TS", "Express はシングルスレッドなのでグローバル変数で済む"],
-            ["Ruby", "Rails はプロセスが複数なので DB や Redis に置く"],
-            ["Go", "構造体 + <code>sync.Mutex</code> をハンドラのレシーバに持たせる"]],
+            ["Ruby", "Rails はプロセスが複数なので DB や Redis に置く"]],
   quiz: [
     { q: "サーバー起動後、3回目のアクセスのレスポンスは？",
       choices: ["3 回目", "1 回目", "0 回目", "毎回 1 回目"],
@@ -1363,8 +1353,7 @@ async fn main() -> Result<(), sqlx::Error> {
 }`,
   play: false,
   compare: [["TS", "Prisma / Drizzle / knex"],
-            ["Ruby", "ActiveRecord（ORM。SQLはほぼ書かない）"],
-            ["Go", "database/sql や sqlx — Rustの sqlx は<b>Goの sqlx に近い</b>「SQLを書く」派"]],
+            ["Ruby", "ActiveRecord（ORM。SQLはほぼ書かない）→ sqlx は「SQLを自分で書く」派。ORMが欲しければ SeaORM / Diesel"]],
   quiz: [
     { q: "<code>.bind(\"Rust\")</code> の役割は？",
       choices: ["? の位置に値を安全に埋め込む（SQLインジェクション対策）", "結果を変数に結びつける", "テーブルを作る", "トランザクションを開始する"],
@@ -1469,77 +1458,360 @@ async fn main() -> anyhow::Result<()> {
 }
 );
 
-// TS / Ruby / Go との比較（レッスン1〜21）。[言語, 説明HTML]
+// 「比較で見るRust」— 各パートの最後に入る振り返り回（id 101〜106）
+LESSONS.push(
+{
+  id: 101, versus: true, title: "型システムを比べる", goal: "TS・Rubyの型とRustの型は何が違うか",
+  points: [
+    "<b>TS</b>：静的型だが、コンパイル後は消えてただのJSになる。<code>any</code> や <code>as</code> で簡単に抜けられる。",
+    "<b>Ruby</b>：動的型。型の間違いは<b>そのコードを実行したとき</b>に初めてわかる（RBS / Sorbet は任意）。",
+    "<b>Rust</b>：静的で厳格。暗黙の変換も抜け道もほぼなく、型がメモリ上の形まで決める。",
+    "強み：リファクタリングで直すべき場所をコンパイラが全部教えてくれる。代償：型変換などを自分で書く手間と、コンパイルを通すまでの時間。"
+  ],
+  code: `fn average(nums: &[i32]) -> f64 {
+    let sum: i32 = nums.iter().sum();
+    sum as f64 / nums.len() as f64 // 変換はすべて明示
+}
+
+fn main() {
+    println!("{}", average(&[1, 2, 4]));
+}`,
+  compare: [["TS", "<code>const n = JSON.parse('\"5\"') as number;<br>n.toFixed(2); // 実行時 TypeError</code><br>型は「信じて」と言えば通ってしまう"],
+            ["Ruby", "<code>def add(a, b) = a + b<br>add(1, \"2\") # 実行時 TypeError</code><br>呼ばれるまで気づけない"]],
+  quiz: [
+    { q: "TSの型情報は、実行時にどうなる？",
+      choices: ["消える（ただのJSとして動く）", "実行時にもチェックされる", "Rustと同じくメモリ配置を決める", "エラー時だけ使われる"],
+      answer: 0, why: "だから外から来たデータ（JSONなど）は zod などで別途検証が必要になる。" },
+    { q: "Rubyで <code>add(1, \"2\")</code> の型の間違いが見つかるのはいつ？",
+      choices: ["その行が実行されたとき", "ファイルを読み込んだとき", "bundle install のとき", "見つからない"],
+      answer: 0, why: "テストで通らない分岐は、本番で初めて落ちることもある。" },
+    { q: "Rustの厳格な型の「代償」として正しいのは？",
+      choices: ["i32 → f64 などの変換を自分で書く手間が増える", "実行速度が遅くなる", "実行時に型チェックのコストがかかる", "ジェネリクスが使えない"],
+      answer: 0, why: "型チェックはコンパイル時に終わるので、実行時のコストはない。払うのは書く手間とコンパイル時間。" }
+  ]
+},
+{
+  id: 102, versus: true, title: "GCなしのメモリ管理", goal: "所有権で何が得られて、何を払っているか",
+  points: [
+    "<b>TS / Ruby</b>：GC（ガベージコレクタ）が、使われなくなったオブジェクトをいつか回収する。楽だが、解放のタイミングは選べず、GCの一時停止やメモリ使用量の増加がある。",
+    "<b>Rust</b>：所有者がスコープを抜けた<b>瞬間</b>に解放される。タイミングがコードを読めばわかる。",
+    "同じ仕組みでファイル・ロック・接続も自動で閉じる（RAII）。Rubyの <code>File.open { |f| ... }</code> ブロックを、すべての値でやっているイメージ。",
+    "「別の変数が同じオブジェクトを書き換えていた」バグも、借用ルールで防がれる。代償は、所有権と借用を考える学習コスト（Rust最大の山）。"
+  ],
+  code: `struct Guard(&'static str);
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        println!("{} を片付け", self.0);
+    }
+}
+
+fn main() {
+    let _a = Guard("A");
+    {
+        let _b = Guard("B");
+        println!("ブロックの中");
+    }
+    println!("main の終わり");
+}`,
+  compare: [["TS", "<code>const b = a</code> は同じオブジェクトを共有。どちらからでも書き換えられ、片方の変更がもう片方に見える"],
+            ["Ruby", "同じく共有。後片付けは <code>ensure</code> やブロック付きメソッドで書く"]],
+  quiz: [
+    { q: "上のコードの出力順は？",
+      choices: ["ブロックの中 → B を片付け → main の終わり → A を片付け", "ブロックの中 → main の終わり → B を片付け → A を片付け", "A を片付け → B を片付け → …", "片付けのタイミングは毎回変わる"],
+      answer: 0, why: "スコープを抜けた瞬間に drop される。GC言語では「いつ回収されるか」は決まっていない。" },
+    { q: "GCのある言語と比べたRustの強みは？",
+      choices: ["解放のタイミングが決まっていて、GCによる一時停止がない", "メモリのことを一切考えなくてよい", "コンパイルが速い", "循環参照があっても必ず解放される"],
+      answer: 0, why: "代わりに所有権を考える必要がある。なお Rc の循環参照はリークしうる（Weak で回避）。" },
+    { q: "TSでよくある「別の変数経由で書き換わっていた」バグがRustで起きにくい理由は？",
+      choices: ["書き込みできる参照は同時に1つだけだから", "すべての値が自動でコピーされるから", "変数がすべて不変だから", "GCが監視しているから"],
+      answer: 0, why: "共有するなら読み取り専用、書き換えるなら独占。両立できないのがポイント。" }
+  ]
+},
+{
+  id: 103, versus: true, title: "null とエラーの扱い", goal: "「ないかも」「失敗するかも」を型で表す意味",
+  points: [
+    "<b>TS</b>：<code>undefined</code> / <code>null</code>。strictNullChecks で型に出せるが、<code>!</code> や any で抜けられる。例外は型に出ないので、どの関数が throw するかわからない。",
+    "<b>Ruby</b>：nil はどこからでも来る（<code>&amp;.</code> で回避）。失敗は raise、または <code>to_i</code> のように「静かに 0 を返す」こともある。",
+    "<b>Rust</b>：「ないかも」は <code>Option</code>、「失敗するかも」は <code>Result</code> として<b>戻り値の型に必ず出る</b>。無視するとコンパイルエラーか警告。",
+    "代償：毎回扱いを書く必要がある（<code>?</code> や <code>unwrap_or</code> で短くはできる）。"
+  ],
+  code: `fn parse_age(s: &str) -> Result<u8, String> {
+    let n: u8 = s.parse().map_err(|_| format!("数字じゃない: {s}"))?;
+    if n > 150 {
+        return Err(format!("大きすぎ: {n}"));
+    }
+    Ok(n)
+}
+
+fn main() {
+    for s in ["31", "abc", "200"] {
+        match parse_age(s) {
+            Ok(n) => println!("OK {n}"),
+            Err(e) => println!("NG {e}"),
+        }
+    }
+}`,
+  compare: [["TS", "<code>function parseAge(s: string): number</code><br>throw するかどうかはシグネチャからわからない"],
+            ["Ruby", "<code>Integer(\"abc\")</code> は ArgumentError、<code>\"abc\".to_i</code> は 0（静かに失敗）"]],
+  quiz: [
+    { q: "TSの <code>function f(): number</code> が例外を投げるかどうかは？",
+      choices: ["型からはわからない", "number なら投げない", "コンパイラが警告する", "throws 句で必ず宣言される"],
+      answer: 0, why: "Rustなら失敗しうる関数は Result を返すので、シグネチャを見ればわかる。" },
+    { q: "Rubyの <code>\"abc\".to_i</code> は 0 を返す。Rustの <code>\"abc\".parse::&lt;i32&gt;()</code> は？",
+      choices: ["Err を返す", "0 を返す", "panic", "None を返す"],
+      answer: 0, why: "失敗を値として返すので、「0 と失敗の区別がつかない」ことがない。" },
+    { q: "上のコードで <code>\"200\"</code> の結果は？",
+      choices: ["NG 大きすぎ: 200", "OK 200", "NG 数字じゃない: 200", "panic（u8 に入らない）"],
+      answer: 0, why: "u8 は 0〜255 なので 200 は変換できる。その後の 150 チェックで Err になる。" }
+  ]
+},
+{
+  id: 104, versus: true, title: "性能とゼロコスト抽象化", goal: "Rustはなぜ速く、どこで差が出るか",
+  points: [
+    "<b>Ruby</b> はインタプリタ（YJIT で一部をJIT）、<b>TS</b> は V8 などのJSエンジン（JIT）で動く。<b>Rust</b> は事前に機械語へコンパイルされる。",
+    "<b>ゼロコスト抽象化</b>：イテレータやジェネリクスで抽象的に書いても、手書きのループと同じくらい速いコードになる。",
+    "GCがないので、メモリ使用量が小さく、速度も安定しやすい。",
+    "差が大きいのはCPUを使う処理（計算・パース・画像など）。DBや外部APIの待ち時間が中心のWebアプリでは差が縮む。"
+  ],
+  code: `fn main() {
+    let total: u64 = (1..=1_000_000u64)
+        .filter(|x| x % 2 == 0)
+        .map(|x| x * x)
+        .sum();
+    // 中間の配列は作られず、1回のループにまとまる
+    println!("{total}");
+}`,
+  compare: [["TS", "<code>arr.filter(...).map(...)</code> は段階ごとに新しい配列を作る"],
+            ["Ruby", "<code>select.map</code> も同じ。<code>.lazy</code> を付けると中間配列を作らないが遅くなりがち"]],
+  quiz: [
+    { q: "「ゼロコスト抽象化」の意味は？",
+      choices: ["抽象的に書いても、手書きと同じくらい速いコードになる", "ライブラリが無料", "抽象化すると実行時に消える型がある", "メモリを一切使わない"],
+      answer: 0, why: "ジェネリクスは型ごとに展開され、イテレータは1つのループにまとめられる。" },
+    { q: "上のコードで、filter と map の間に中間の Vec は作られる？",
+      choices: ["作られない", "filter の結果だけ作られる", "2つ作られる", "sum のときに作られる"],
+      answer: 0, why: "イテレータは遅延評価で、要素を1つずつ流していく。collect するまで Vec はできない。" },
+    { q: "Rustにしても性能差が小さくなりやすいのは？",
+      choices: ["DBや外部APIの待ち時間が中心のWebアプリ", "画像の変換処理", "大きなJSONのパース", "数値計算"],
+      answer: 0, why: "待ち時間は言語では速くならない。それでも、メモリ使用量の少なさや応答時間の安定は効いてくる。" }
+  ]
+},
+{
+  id: 105, versus: true, title: "ツールと配布", goal: "Cargo と単一バイナリの強み",
+  points: [
+    "<b>Cargo</b> 1つで、ビルド・依存管理・テスト・整形（<code>cargo fmt</code>）・リント（<code>cargo clippy</code>）・ドキュメントまでそろう。",
+    "TSは npm / tsc / ESLint / Prettier / Jest…を組み合わせる。Rubyは bundler / rake / RuboCop / RSpec。",
+    "配布は<b>実行ファイル1つ</b>。相手の環境に Node.js や Ruby は要らない（Goも同じ強み）。他のOS向けにもビルドできる。",
+    "代償：コンパイルが遅い（特に初回や依存が多いとき）。"
+  ],
+  code: `// ターミナルで実行するコマンド
+cargo new mytool
+cargo add clap --features derive
+cargo fmt          // 整形（Prettier / RuboCop 相当）
+cargo clippy       // リント（ESLint / RuboCop 相当）
+cargo test
+cargo build --release
+// → target/release/mytool を渡すだけ`,
+  play: false,
+  compare: [["TS", "npx で配ると、相手に Node.js が必要。ツールの設定ファイルが増えがち"],
+            ["Ruby", "gem install。相手に Ruby（とバージョン管理）が必要"]],
+  quiz: [
+    { q: "Rust製のCLIを人に渡すとき、相手の環境に必要なものは？",
+      choices: ["その OS 向けにビルドした実行ファイルだけ", "Rust のコンパイラ", "Cargo と依存crate", "Node.js"],
+      answer: 0, why: "ランタイムを同梱した1ファイルになる。社内ツールの配布がとても楽。" },
+    { q: "Prettier や RuboCop に当たる、Rustの標準ツールは？",
+      choices: ["cargo fmt と cargo clippy", "rustc --lint", "cargo check だけ", "標準では存在しない"],
+      answer: 0, why: "どちらも Rust のインストールに最初から含まれるので、チームで設定を揃えやすい。" },
+    { q: "Rustのツールまわりの弱みは？",
+      choices: ["コンパイルに時間がかかる", "パッケージマネージャがない", "テストを書く仕組みがない", "Windows で動かない"],
+      answer: 0, why: "開発中は <code>cargo check</code>（型チェックだけ）を使うと待ち時間を減らせる。" }
+  ]
+},
+{
+  id: 106, versus: true, title: "並行処理と、Rustを選ぶとき", goal: "強み・弱みをまとめて「いつ使うか」を言えるようにする",
+  points: [
+    "<b>Node.js</b>：シングルスレッド＋イベントループ。CPUを使う重い処理が1つあると、サーバー全体が詰まる。",
+    "<b>Ruby</b>：GVL があり、同時に動く Ruby コードは1つ。Rails はプロセスを増やしてさばく。",
+    "<b>Rust</b>：tokio がCPUの全コアでタスクを動かす。データ競合はコンパイル時に防がれる（Goもgoroutineで手軽だが、競合は実行時の検出）。",
+    "向いている：CLI、高負荷・低遅延なAPI、メモリを抑えたいサービス、Wasm。向いていない：最速で試作したいとき、CRUD中心で Rails で十分なとき、チームが Rust に慣れていないとき。"
+  ],
+  code: `#[tokio::main]
+async fn main() {
+    let mut handles = Vec::new();
+    for i in 0..4 {
+        handles.push(tokio::spawn(async move {
+            (1..=1000u64).map(|x| x * i).sum::<u64>()
+        }));
+    }
+    for h in handles {
+        println!("{}", h.await.unwrap());
+    }
+}`,
+  compare: [["TS", "1つのリクエストで重い計算をすると、その間ほかのリクエストも待たされる"],
+            ["Ruby", "Puma のスレッドを増やしても、Ruby のコードが同時に動くのは1つ（I/O 待ちの間は切り替わる）"]],
+  quiz: [
+    { q: "Node.js のサーバーで、1つのリクエストが数秒かかる計算をすると？",
+      choices: ["その間、他のリクエストも待たされる", "自動で別スレッドに逃がされる", "そのリクエストだけタイムアウトする", "影響はない"],
+      answer: 0, why: "イベントループが1本なので、CPUを占有すると全体が止まる。" },
+    { q: "Rails（CRuby）でCPUを並列に使うための一般的な方法は？",
+      choices: ["プロセスを複数起動する", "スレッドを増やす", "async を付ける", "何もしなくても並列"],
+      answer: 0, why: "GVL があるのでスレッドではCPU並列にならない。Puma の worker を増やす。" },
+    { q: "Rustが向いていないケースは？",
+      choices: ["最短で試作して、需要を確かめたいCRUDアプリ", "社内に配るCLIツール", "高負荷で低遅延が必要なAPI", "メモリの少ない環境で動くサービス"],
+      answer: 0, why: "速く作るなら Rails や TS が有利。「速く動かす」「長く安全に保守する」ほど Rust の強みが出る。" }
+  ]
+}
+);
+
+// TS / Ruby との比較（レッスン1〜21）。[言語, 説明HTML]
 const COMPARE = {
 1: [["TS", "<code>console.log(`Hello, ${name}!`)</code>"],
-    ["Ruby", "<code>puts \"Hello, #{name}!\"</code>"],
-    ["Go", "<code>fmt.Printf(\"Hello, %s!\\n\", name)</code> — 入口が <code>main</code> なのはGoと同じ"]],
+    ["Ruby", "<code>puts \"Hello, #{name}!\"</code>。エントリ関数はなく、上から実行される"]],
 2: [["TS", "Rustの <code>let</code> ≒ TSの <code>const</code>、<code>let mut</code> ≒ TSの <code>let</code>"],
-    ["Ruby", "変数はすべて再代入できる（<code>freeze</code> は値を凍らせるだけ）"],
-    ["Go", "<code>x := 5</code> は再代入できる。<code>const</code> はコンパイル時定数だけ"]],
-3: [["TS", "数値は <code>number</code> の1種類だけ"],
-    ["Ruby", "<code>10 + 2.5 #=> 12.5</code> と自動で変換される"],
-    ["Go", "Rustと同じく暗黙変換なし：<code>float64(a) + b</code>"]],
-4: [["TS", "アロー関数の <code>(a, b) => a + b</code> に近い感覚"],
-    ["Ruby", "最後の式が戻り値 — <b>Rubyと同じ</b>"],
-    ["Go", "常に <code>return</code> が必要"]],
+    ["Ruby", "変数はすべて再代入できる（<code>freeze</code> は値を凍らせるだけ）"]],
+3: [["TS", "数値は <code>number</code> の1種類だけ（整数と小数の区別がない）"],
+    ["Ruby", "<code>10 + 2.5 #=&gt; 12.5</code> と自動で変換される。<code>7 / 2 #=&gt; 3</code> は Rust と同じ"]],
+4: [["TS", "アロー関数の <code>(a, b) =&gt; a + b</code> に近い感覚"],
+    ["Ruby", "最後の式が戻り値 — <b>Rubyと同じ</b>"]],
 5: [["TS", "<code>cond ? 1 : 2</code> の代わりに <code>if</code> 式を使う"],
-    ["Ruby", "<code>if</code> も式。<code>1...4</code>（ドット3つ）が Rust の <code>1..4</code>"],
-    ["Go", "ループは <code>for</code> だけ。<code>if</code> は文なので値を返せない"]],
-6: [["TS / Ruby", "代入は参照の共有。両方とも使えて、GCが後で解放する"],
-    ["Go", "構造体は代入でコピー、スライスやマップは共有。解放はGC"],
+    ["Ruby", "<code>if</code> も式 — Rubyと同じ。<code>1...4</code>（ドット3つ）が Rust の <code>1..4</code>"]],
+6: [["TS / Ruby", "代入は同じオブジェクトの共有。両方の変数が使えて、GCが後で解放する"],
     ["Rust", "所有者が<b>移る</b>。元の変数は使えなくなる"]],
 7: [["TS", "<code>structuredClone(obj)</code> ≒ <code>.clone()</code>"],
-    ["Ruby", "<code>a.dup</code> ≒ <code>.clone()</code>"],
-    ["Go", "値型は自動でコピー、スライスの中身は <code>copy()</code> が必要"]],
-8: [["Go", "ポインタ <code>*T</code> に近い。ただし nil にならず、<code>&</code> は読み取り専用"],
-    ["TS / Ruby", "オブジェクトは常に参照で渡る（書き換えの制限はない）"]],
-9: [["Go", "複数のgoroutineから同時に書くとデータ競合。<code>-race</code> を付けて実行時に見つける → Rustはコンパイル時に防ぐ"],
-    ["TS / Ruby", "同時書き込みの制限はない"]],
-10: [["TS", "文字列型は <code>string</code> の1種類"],
-     ["Ruby", "String は変更可能。リテラルは frozen にできる"],
-     ["Go", "<code>string</code>（不変）と <code>[]byte</code>。添字がバイト単位なのはGoと同じ"]],
+    ["Ruby", "<code>a.dup</code> ≒ <code>.clone()</code>。数値やシンボルは共有されても問題ない ≒ Copy"]],
+8: [["TS / Ruby", "オブジェクトは常に参照で渡り、関数の中で自由に書き換えられる"],
+    ["Rust", "<code>&amp;</code> は読み取り専用。書き換えるなら呼び出し側で <code>&amp;mut</code> と<b>見える形で</b>渡す"]],
+9: [["TS / Ruby", "同じオブジェクトへの参照を何個持っても、どれからでも書き換えられる"],
+    ["Rust", "書き換えできる参照は同時に1つだけ"]],
+10: [["TS", "文字列型は <code>string</code> の1種類。中身は UTF-16"],
+     ["Ruby", "String は変更可能。<code>s[0]</code> は文字単位で取れる（Rustはバイト単位）"]],
 11: [["TS", "<code>type User = { name: string; age: number }</code>"],
-     ["Ruby", "<code>User = Struct.new(:name, :age)</code>"],
-     ["Go", "<code>type User struct { Name string; Age uint32 }</code>"]],
+     ["Ruby", "<code>User = Struct.new(:name, :age)</code>（Ruby 3.2 からは <code>Data.define</code> も）"]],
 12: [["TS", "class のメソッド。<code>this</code> ≒ <code>self</code>"],
-     ["Ruby", "<code>def inc; @n += 1; end</code>"],
-     ["Go", "<code>func (c *Counter) Inc()</code> — レシーバの考え方は<b>Goに近い</b>（<code>&mut self</code> ≒ ポインタレシーバ）"]],
-13: [["TS", "判別共用体 <code>{kind: \"circle\", r} | ...</code> + switch（網羅チェックは <code>never</code> で工夫）"],
-     ["Ruby", "<code>case ... in</code> のパターンマッチ（3.0以降）"],
-     ["Go", "enumはなく <code>iota</code> 定数で代用。網羅チェックなし"]],
-14: [["TS", "<code>T | undefined</code>、<code>x ?? 0</code> ≒ <code>unwrap_or(0)</code>"],
-     ["Ruby", "<code>nil</code>、<code>x || 0</code>"],
-     ["Go", "nil ポインタ、または <code>v, ok := m[k]</code>"]],
-15: [["TS / Ruby", "<code>throw</code> / <code>raise</code> と try/catch / begin/rescue"],
-     ["Go", "<code>n, err := strconv.Atoi(s); if err != nil { return 0, err }</code> → Rustでは <code>?</code> の1文字"]],
+     ["Ruby", "<code>def inc; @n += 1; end</code>。<code>self.new</code> ≒ 関連関数 <code>new()</code>"]],
+13: [["TS", "判別共用体 <code>{kind: \"circle\", r} | ...</code> + switch（網羅チェックは <code>never</code> で工夫が必要）"],
+     ["Ruby", "<code>case ... in</code> のパターンマッチ（3.0以降）。漏れは実行時に NoMatchingPatternError"]],
+14: [["TS", "<code>T | undefined</code>、<code>x ?? 0</code> ≒ <code>unwrap_or(0)</code>、<code>x?.name</code> ≒ <code>map</code>"],
+     ["Ruby", "<code>nil</code>、<code>x || 0</code>、<code>x&amp;.name</code>"]],
+15: [["TS", "<code>throw</code> と try/catch。どの関数が throw するかは型に出ない"],
+     ["Ruby", "<code>raise</code> と begin/rescue"]],
 16: [["TS", "Array の <code>push</code>。範囲外は <code>undefined</code>"],
-     ["Ruby", "Array の <code>&lt;&lt;</code>。範囲外は <code>nil</code>"],
-     ["Go", "スライスの <code>append</code>。範囲外は panic（<b>Rustと同じ</b>）"]],
+     ["Ruby", "Array の <code>&lt;&lt;</code>。範囲外は <code>nil</code>"]],
 17: [["TS", "<code>Map</code>：<code>m.set(w, (m.get(w) ?? 0) + 1)</code>"],
-     ["Ruby", "<code>h = Hash.new(0); h[w] += 1</code>"],
-     ["Go", "<code>m[w]++</code>（ゼロ値があるので楽）"]],
-18: [["TS", "interface（構造が合えばOK）"],
-     ["Ruby", "ダックタイピング、module の mixin"],
-     ["Go", "interface（暗黙に実装）→ Rustは <code>impl ... for</code> で<b>明示</b>する"]],
+     ["Ruby", "<code>h = Hash.new(0); h[w] += 1</code>"]],
+18: [["TS", "interface。構造が合えば自動で当てはまる（構造的型付け）"],
+     ["Ruby", "ダックタイピング、module の mixin → Rustは <code>impl ... for</code> で<b>明示</b>する"]],
 19: [["TS", "<code>function f&lt;T extends Foo&gt;(x: T)</code>"],
-     ["Ruby", "ジェネリクスはない（ダックタイピング）"],
-     ["Go", "<code>func Largest[T cmp.Ordered](v []T) T</code>"]],
-20: [["TS / Ruby / Go", "GCが寿命を管理するので、この概念自体がない。Goはローカル変数のポインタを返してもOK（ヒープに逃がしてくれる）"]],
+     ["Ruby", "ジェネリクスはない（ダックタイピング）"]],
+20: [["TS / Ruby", "GCが寿命を管理するので、この概念自体がない"]],
 21: [["TS", "<code>v.filter(x =&gt; x % 2 === 0).map(x =&gt; x * 10)</code>（その場で実行）"],
-     ["Ruby", "<code>v.select(&:even?).map { _1 * 10 }</code>。<code>.lazy</code> を付けると遅延"],
-     ["Go", "普通は for ループ（1.23 から iter パッケージ）"]]
+     ["Ruby", "<code>v.select(&amp;:even?).map { _1 * 10 }</code>。<code>.lazy</code> を付けると遅延"]]
+};
+
+// 他の言語でありがちなバグと、Rustならどうなるか
+const BUGS = {
+2: { lang: "TS", code: `const user = { name: "a" };\nuser.name = "b"; // const なのに書き換わる`,
+     text: "TSの <code>const</code> は再代入を禁じるだけで、中身は変えられる。Rustは <code>mut</code> がないとフィールドも変更できない。" },
+3: { lang: "TS", code: `"5" + 2   // "52"\n"5" * 2   // 10`,
+     text: "暗黙の変換で静かにおかしな値になる。Rubyは実行時に TypeError。Rustは<b>コンパイルが通らない</b>。" },
+4: { lang: "TS", code: `const double = (x: number) => { x * 2 };\ndouble(3) // undefined`,
+     text: "波かっこを付けると return が必要。Rustでセミコロンを付け間違えると、型が合わずコンパイルエラーで気づける。" },
+5: { lang: "TS", code: `const count = 0;\nif (count) { ... } // 0 は false 扱い`,
+     text: "0 や空文字が falsy で分岐を間違える。Rubyは逆に 0 も true。Rustは条件に <code>bool</code> しか書けない。" },
+6: { lang: "TS", code: `const a = [1, 2, 3];\nconst b = a;\nb.push(4);\nconsole.log(a); // [1, 2, 3, 4]`,
+     text: "別の変数のつもりが同じ配列。Rustでは <code>let b = a;</code> で a が使えなくなるので、こういう取り違えが起きない。" },
+7: { lang: "Ruby", code: `a = "hi"\nb = a\nb << "!"\na # => "hi!"`,
+     text: "dup し忘れで元も変わる。Rustは共有したいなら参照、複製したいなら <code>.clone()</code> と、必ずどちらかを明示する。" },
+8: { lang: "TS", code: `function top(arr: number[]) {\n  return arr.sort()[0]; // 元の配列が並び替わる\n}`,
+     text: "読むだけのつもりの関数が引数を書き換える。Rustは <code>&amp;</code> で受け取ると書き換えられず、書き換える関数は呼び出し側に <code>&amp;mut</code> が見える。" },
+9: { lang: "TS", code: `const arr = [1, 2];\nfor (const x of arr) {\n  arr.push(x); // 無限ループ\n}`,
+     text: "ループ中に同じ配列を書き換える。Rustではループの借用中に <code>push</code>（&mut）できないのでコンパイルエラー。" },
+10: { lang: "TS", code: `"😀".length // 2`,
+      text: "UTF-16 なので絵文字は長さ2。Rustは <code>len()</code> がバイト数で、文字数は <code>chars().count()</code> と使い分けを型とメソッドで明示する。" },
+11: { lang: "Ruby", code: `User = Struct.new(:name, :age)\nu = User.new("Yu", 31)\nu.nmae # NoMethodError（実行時）`,
+      text: "タイプミスは実行するまでわからない。Rustはコンパイル時に「そんなフィールドはない」と教えてくれる。" },
+12: { lang: "Ruby", code: `def inc\n  @coutn += 1 # タイポ → nil + 1 で NoMethodError\nend`,
+      text: "インスタンス変数のタイポは nil になり、実行時に落ちる。Rustは存在しないフィールドはコンパイルエラー。" },
+13: { lang: "TS", code: `type Shape = Circle | Square | Triangle; // 後から追加\n// 既存の switch に case を足し忘れても通る`,
+      text: "バリアントを増やしたとき、Rustは対応していない match を全部コンパイルエラーで教えてくれる。" },
+14: { lang: "Ruby", code: `user.profile.name\n# NoMethodError: undefined method 'name' for nil`,
+      text: "いわゆる「nil の壁」。Rustでは profile が <code>Option</code> なら、中身を取り出す処理を書かない限りコンパイルが通らない。" },
+15: { lang: "TS", code: `const data = JSON.parse(text); // throw しうるが型には出ない`,
+      text: "例外が起きるかは関数の型からわからず、catch 漏れに気づけない。Rustは失敗しうる関数は戻り値が <code>Result</code> になる。" },
+16: { lang: "TS", code: `const arr = [1, 2, 3];\nconst x = arr[10] + 1; // NaN（エラーにならない）`,
+      text: "範囲外が undefined のまま計算に流れ込む。Rustは <code>v[10]</code> なら即 panic、<code>v.get(10)</code> なら Option で必ず確認させる。" },
+17: { lang: "Ruby", code: `h = Hash.new([])\nh[:a] << 1\nh[:b] # => [1]  全キーで同じ配列を共有`,
+      text: "Ruby の有名な罠。Rustの <code>entry(k).or_insert_with(Vec::new)</code> はキーごとに新しい Vec を作る。" },
+18: { lang: "Ruby", code: `def speak(x) = x.speak\nspeak(Cat.new) # Cat に speak がなければ実行時に NoMethodError`,
+      text: "ダックタイピングは柔軟だが、確認は実行時。Rustは <code>T: Speak</code> と書けば、実装していない型を渡すとコンパイルエラー。" },
+19: { lang: "Ruby", code: `[1, "a"].max\n# ArgumentError: comparison of String with Integer failed`,
+      text: "異なる型が混ざると実行時に落ちる。Rustの Vec は1つの型だけで、比較できるかも <code>T: PartialOrd</code> で保証される。" },
+21: { lang: "TS", code: `["10", "10", "10"].map(parseInt) // [10, NaN, 2]`,
+      text: "map は (値, index) を渡すので parseInt の第2引数に index が入る。Rustはクロージャの引数の型と数が合わないとコンパイルエラー。" },
+24: { lang: "Ruby", code: `f = File.open("a.txt")\ndata = f.read # close し忘れ`,
+      text: "ブロックを使わないと閉じ忘れる。Rustの File はスコープを抜けると自動で閉じる。" },
+25: { lang: "TS", code: `const t = JSON.parse(s) as Todo; // 検証なし\nt.title.toUpperCase(); // title がないと実行時エラー`,
+      text: "<code>as</code> は「信じて」と言うだけ。Rustの serde は読み込んだ瞬間に型と合っているか確かめ、合わなければ Err を返す。" },
+30: { lang: "Ruby", code: `count = 0\n10.times.map { Thread.new { 1000.times { count += 1 } } }.each(&:join)\ncount # 10000 にならないことがある`,
+      text: "<code>+=</code> は「読む→足す→書く」の3手順で、間に別スレッドが割り込める。Rustでは Mutex なしで共有変数を書き換えるコードはコンパイルが通らない。" },
+31: { lang: "TS", code: `const s = fetchName(); // await 忘れ\nconsole.log(\`Hi \${s}\`); // "Hi [object Promise]"`,
+      text: "await を忘れても型によってはそのまま動いてしまう。Rustで <code>let s: String = fetch(1);</code> と書くと型が合わずコンパイルエラー。" },
+33: { lang: "TS", code: `app.post("/todos", (req, res) => {\n  const title = req.body.title; // undefined でも通る\n});`,
+      text: "検証を書かないと何でも入ってくる。axum の <code>Json&lt;NewTodo&gt;</code> は型に合わないボディを自動で 422 にする。" },
+35: { lang: "Ruby", code: `db.execute("SELECT * FROM users WHERE name = '#{name}'")\n# SQLインジェクション`,
+      text: "文字列に埋め込むと危険（これは言語を問わない）。sqlx では <code>?</code> と <code>.bind()</code> を使うのが基本の形。" }
+};
+
+// 「このコード、Rustだとどうなる？」問題（各レッスンの4問目に追加）
+const EXTRA_QUIZ = {
+3: { q: "JSでは <code>\"5\" + 2</code> が <code>\"52\"</code> になる。Rustで同じことを書くと？", code: `let x = "5" + 2;`,
+     choices: ["コンパイルエラー", "\"52\"", "7", "実行時にpanic"],
+     answer: 0, why: "&str と整数は足せない。数値にしたいなら <code>\"5\".parse::&lt;i32&gt;()</code> で明示的に変換する。" },
+6: { q: "TSなら a も [1, 2, 3, 4] になるコード。Rustで書くと？", code: `let a = vec![1, 2, 3];\nlet mut b = a;\nb.push(4);\nprintln!("{:?}", a);`,
+     choices: ["コンパイルエラー（a は move 済み）", "[1, 2, 3, 4]", "[1, 2, 3]", "実行時にpanic"],
+     answer: 0, why: "「2つの変数が同じ配列を指していた」という状況そのものが作れない。" },
+9: { q: "TSでは無限ループになるコード。Rustで書くと？", code: `let mut v = vec![1, 2];\nfor x in &v {\n    v.push(*x);\n}`,
+     choices: ["コンパイルエラー", "無限ループ", "[1, 2, 1, 2] になる", "実行時にpanic"],
+     answer: 0, why: "for が v を借用している間は &mut v（push）が作れない。" },
+13: { q: "enum Shape に <code>Triangle</code> を追加した。既存の match（Circle と Square だけ）はどうなる？",
+      choices: ["Triangle が漏れているとコンパイルエラーになる", "Triangle のときだけ実行時にpanic", "何も起きず Triangle は無視される", "自動で _ が追加される"],
+      answer: 0, why: "TSの switch では足し忘れが通ってしまうことが多い。Rustは直すべき場所をコンパイラが全部挙げてくれる。" },
+14: { q: "Rubyで <code>user.profile.name</code> は profile が nil だと実行時に落ちる。Rustで profile が <code>Option&lt;Profile&gt;</code> のとき <code>user.profile.name</code> と書くと？",
+      choices: ["コンパイルエラー（Option に name はない）", "None のときだけ実行時にpanic", "None なら空文字になる", "自動で中身が取り出される"],
+      answer: 0, why: "<code>if let Some(p) = &amp;user.profile</code> や <code>.as_ref().map(|p| &amp;p.name)</code> で取り出す必要がある。" },
+17: { q: "Rubyの <code>Hash.new([])</code> の罠をRustで再現しようとした。出力は？", code: `let mut m: HashMap<&str, Vec<i32>> = HashMap::new();\nm.entry("a").or_insert_with(Vec::new).push(1);\nlet b = m.entry("b").or_insert_with(Vec::new);\nprintln!("{:?}", b);`,
+      choices: ["[]", "[1]", "None", "コンパイルエラー"],
+      answer: 0, why: "or_insert_with はキーごとに新しい Vec を作る。全キーで共有されることはない。" },
+31: { q: "TSでよくある await 忘れ。Rustで <code>fetch</code> が async fn のとき、次のコードは？", code: `let s: String = fetch(1);`,
+      choices: ["コンパイルエラー（Future は String ではない）", "\"data1\" が入る", "空文字が入る", "実行時にpanic"],
+      answer: 0, why: "async fn の戻り値は Future。<code>.await</code> して初めて String になる。" },
+33: { q: "Express では <code>req.body.title</code> が undefined でもハンドラは動く。axum で <code>Json&lt;NewTodo&gt;</code> を受け取るハンドラに title なしの JSON が来ると？",
+      choices: ["ハンドラは呼ばれず 422 が返る", "title が空文字でハンドラが呼ばれる", "ハンドラ内で panic", "500 が返る"],
+      answer: 0, why: "型に合うことが確認できたデータだけがハンドラに届く。" }
 };
 
 // Rust 10分 — アプリ本体
 (function () {
-  for (const l of LESSONS) if (COMPARE[l.id] && !l.compare) l.compare = COMPARE[l.id];
-
   const PARTS = [
-    { name: "基礎", from: 1, to: 5 }, { name: "所有権", from: 6, to: 10 },
-    { name: "データ設計", from: 11, to: 15 }, { name: "実用", from: 16, to: 21 },
-    { name: "CLIを作る", from: 22, to: 28 }, { name: "Webサーバーを作る", from: 29, to: 36 }
+    { name: "基礎", ids: [1, 2, 3, 4, 5, 101] },
+    { name: "所有権", ids: [6, 7, 8, 9, 10, 102] },
+    { name: "データ設計", ids: [11, 12, 13, 14, 15, 103] },
+    { name: "実用", ids: [16, 17, 18, 19, 20, 21, 104] },
+    { name: "CLIを作る", ids: [22, 23, 24, 25, 26, 27, 28, 105] },
+    { name: "Webサーバーを作る", ids: [29, 30, 31, 32, 33, 34, 35, 36, 106] }
   ];
+  const byId = {};
+  for (const l of LESSONS) {
+    if (COMPARE[l.id] && !l.compare) l.compare = COMPARE[l.id];
+    if (BUGS[l.id]) l.bug = BUGS[l.id];
+    if (EXTRA_QUIZ[l.id] && l.quiz.length === 3) l.quiz.push(EXTRA_QUIZ[l.id]);
+    byId[l.id] = l;
+  }
+  const ORDERED = PARTS.flatMap(p => p.ids.map(id => byId[id]));
+  ORDERED.forEach((l, i) => l.day = i + 1);
+  LESSONS.length = 0;
+  LESSONS.push(...ORDERED);
+
   const INTERVALS = [1, 3, 7, 14, 30];
   const KEY = "rust10:v1";
 
@@ -1621,17 +1893,17 @@ const COMPARE = {
     const reviews = dueReviews(null, 99).length;
     let hero;
     if (!nx) hero = `<div class="hero"><div class="tag">完走</div><h2>全${LESSONS.length}レッスン完了！</h2><p>復習は毎日ここから続けられます。</p>${reviews ? `<button class="btn" data-act="review">復習 ${Math.min(reviews, 5)}問</button>` : ""}</div>`;
-    else if (dt > 0) hero = `<div class="hero"><div class="tag ok">今日のぶん完了 ✓</div><h2>余裕があれば次へ</h2><p>Day ${nx.id}「${nx.title}」</p><button class="btn ghost" data-open="${nx.id}">次へ進む</button></div>`;
-    else hero = `<div class="hero"><div class="tag">今日のレッスン</div><h2>Day ${nx.id}　${nx.title}</h2><p>${nx.goal}</p><button class="btn" data-open="${nx.id}">はじめる（約7分）</button></div>`;
+    else if (dt > 0) hero = `<div class="hero"><div class="tag ok">今日のぶん完了 ✓</div><h2>余裕があれば次へ</h2><p>Day ${nx.day}「${nx.title}」</p><button class="btn ghost" data-open="${nx.id}">次へ進む</button></div>`;
+    else hero = `<div class="hero"><div class="tag">今日のレッスン</div><h2>Day ${nx.day}　${nx.title}</h2><p>${nx.goal}</p><button class="btn" data-open="${nx.id}">はじめる（約7分）</button></div>`;
 
     const parts = PARTS.map(p => {
-      const ls = LESSONS.filter(l => l.id >= p.from && l.id <= p.to);
+      const ls = p.ids.map(id => byId[id]);
       const n = ls.filter(l => isDone(l.id)).length;
       const items = ls.map(l => {
         const d = isDone(l.id), open = d || (nx && l.id === nx.id);
-        return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}" ${open ? `data-open="${l.id}"` : ""}><span class="num">${l.id}</span><span>${l.title}</span><span class="mk">${d ? "✓" : open ? "›" : ""}</span></li>`;
+        return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}" ${open ? `data-open="${l.id}"` : ""}><span class="num">${l.day}</span><span>${l.versus ? '<i class="vs">比較</i>' : ""}${l.title}</span><span class="mk">${d ? "✓" : open ? "›" : ""}</span></li>`;
       }).join("");
-      return `<details ${n < ls.length && (!nx || nx.id >= p.from) && (!nx || nx.id <= p.to) ? "open" : ""}><summary>${p.name}<span>${n}/${ls.length}</span></summary><ul class="list">${items}</ul></details>`;
+      return `<details ${nx && p.ids.includes(nx.id) ? "open" : ""}><summary>${p.name}<span>${n}/${ls.length}</span></summary><ul class="list">${items}</ul></details>`;
     }).join("");
 
     view(`
@@ -1680,25 +1952,26 @@ const COMPARE = {
     if (kind === "rev") {
       const k = run.i - (run.reviewOnly ? 0 : 1 + run.quiz.length);
       const r = run.reviews[k];
-      return ask(r, `復習 · Day ${r.lesson.id} ${r.lesson.title}`, true);
+      return ask(r, `復習 · Day ${r.lesson.day} ${r.lesson.title}`, true);
     }
     return finish();
   }
 
   function learn() {
     const l = run.l;
-    const cmp = l.compare ? `<h3 class="sec">TS / Ruby / Go と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
+    const cmp = l.compare ? `<h3 class="sec">TS / Ruby と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
     const play = l.play === false
       ? `<p class="note">※ このコードは手元の <code>cargo run</code> で動かす想定です（Playgroundでは動きません）</p>`
       : `<a class="link" href="${playUrl(l.code)}" target="_blank" rel="noopener">Playgroundで動かす ↗</a>`;
     view(`${progress()}
-      <div class="tag">Day ${l.id}</div>
+      <div class="tag">Day ${l.day}${l.versus ? "　·　比較で見るRust" : ""}</div>
       <h2>${l.title}</h2>
       <p class="goal">${l.goal}</p>
       <ul class="points">${l.points.map(p => `<li>${p}</li>`).join("")}</ul>
       ${codeBlock(l.code)}
       ${play}
       ${cmp}
+      ${l.bug ? `<h3 class="sec">${l.bug.lang} でありがちなバグ</h3>${codeBlock(l.bug.code)}<p class="bugtx">${l.bug.text}</p>` : ""}
       <button class="btn" data-act="next">クイズへ</button>`);
   }
 
@@ -1739,7 +2012,7 @@ const COMPARE = {
       save();
     }
     const nx = nextLesson();
-    const more = !run.reviewOnly && nx ? `<button class="btn ghost" data-open="${nx.id}">余裕があれば次へ：Day ${nx.id} ${nx.title}</button>` : "";
+    const more = !run.reviewOnly && nx ? `<button class="btn ghost" data-open="${nx.id}">余裕があれば次へ：Day ${nx.day} ${nx.title}</button>` : "";
     view(`
       <div class="end">
         <div class="big">${run.score} / ${total}</div>
