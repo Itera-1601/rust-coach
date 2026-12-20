@@ -1,6 +1,9 @@
-import pathlib
+import pathlib, subprocess, sys
+# ハンズオン教材を生成してから、全部を index.html にまとめる
+subprocess.run([sys.executable, "tools/gen_handson.py"], check=True)
 s = pathlib.Path("src")
-js = "\n".join((s/f).read_text() for f in ["lessons.js","lessons2.js","versus.js","compare.js","app.js"])
-html = (s/"template.html").read_text().replace("/*LESSONS*/", js)
+files = ["lessons.js", "lessons2.js", "versus.js", "handson.gen.js", "compare.js", "glossary.js", "app.js"]
+js = "\n".join((s / f).read_text() for f in files)
+html = (s / "template.html").read_text().replace("/*LESSONS*/", js)
 pathlib.Path("index.html").write_text(html)
 print(len(html))

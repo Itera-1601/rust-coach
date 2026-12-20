@@ -4,6 +4,8 @@ Rustを1日5〜10分で学ぶ個人用PWA。GitHub Pagesで公開し、iPhoneの
 
 - 全42レッスン：基礎 → 所有権 → データ設計 → 実用 → CLIを作る → Webサーバー（axum + sqlx）
 - 各パートの最後に「比較で見るRust」（TS・Rubyと比べた強み・弱み）
+- ネクストステップ：ハンズオン30ステージ（CodeCrafters の Build your own X 形式で grep / Shell / HTTPサーバー / Redis / Git を自作）
+- 用語集（約130語）。本文の用語をタップすると説明が出る
 - 1日の流れ：解説（TS / Ruby との比較・ありがちなバグ例つき）→ コードを読むクイズ3〜4問 → 間違えた問題の復習2問
 - 今日のぶんが終わったら「次へ進む」で先に進める
 - 記録は端末の localStorage に保存（設定からバックアップ／復元）
@@ -14,6 +16,9 @@ Rustを1日5〜10分で学ぶ個人用PWA。GitHub Pagesで公開し、iPhoneの
 - `src/lessons.js` — レッスン1〜21
 - `src/lessons2.js` — レッスン22〜36
 - `src/versus.js` — 比較で見るRust（id 101〜106、各パートの最後）
+- `src/glossary.js` — 用語集
+- `tools/handson_data.py` — ハンズオンの教材（`build.py` が `src/handson.gen.js` を生成）
+- `handson/<名前>/` — ハンズオンの完成コード（cargo でビルド・動作確認済み）
 - `src/compare.js` — TS / Ruby 比較、ありがちなバグ例、「Rustならどうなる？」問題
 - パートの並び順は `src/app.js` の `PARTS`
 - `src/app.js` — アプリ本体
@@ -22,7 +27,7 @@ Rustを1日5〜10分で学ぶ個人用PWA。GitHub Pagesで公開し、iPhoneの
 
 ## 更新手順
 
-1. `src/` を編集
+1. `src/` や `tools/handson_data.py` を編集
 2. `python3 build.py` で `index.html` を再生成
 3. コンテンツを変えたら `sw.js` の `CACHE` 名（例 `rust10-v2`）を上げる
 4. commit & push

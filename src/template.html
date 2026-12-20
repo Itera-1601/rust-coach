@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Rust 10分</title>
-<meta name="claude:search" content="Rustを1日5〜10分で学ぶ学習アプリ。毎日1レッスンの解説を読み、コードを読んで答えるクイズ3問と間違えた問題の復習を解く。TypeScript・Rubyとの比較やありがちなバグの例つきで、基礎からCLIツール、axumのWebサーバーまで42レッスン。ダークテーマのスマホ向けPWA。">
+<meta name="claude:search" content="Rustを1日5〜10分で学ぶ学習アプリ。毎日1レッスンの解説を読み、コードを読んで答えるクイズ3問と間違えた問題の復習を解く。TypeScript・Rubyとの比較やありがちなバグの例つきで、基礎からCLIツール、axumのWebサーバーまで42レッスンと、grep・Shell・HTTPサーバー・Redis・Gitを自作するハンズオン30ステージ。用語集つき。ダークテーマのスマホ向けPWA。">
 
 <style>
 :root{--bg:#16130f;--card:#211d18;--line:#342e27;--tx:#efe7dc;--mut:#a89c8c;--acc:#f0743c;--ok:#5fbf7f;--ng:#e5605a;--rev:#7aa5e8;
@@ -66,6 +66,27 @@ pre.code code{background:none;padding:0;font-size:inherit}
 textarea{width:100%;margin-top:12px;min-height:70px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px var(--mono)}
 .vs{font-style:normal;font-size:11px;font-weight:600;color:var(--rev);border:1px solid #3c4f6c;border-radius:6px;padding:0 5px;margin-right:6px;vertical-align:1px}
 .bugtx{font-size:14px;margin:-2px 0 8px}
+.txt{background:none;border:1px solid var(--line);color:var(--tx);border-radius:999px;font:inherit;font-size:13px;padding:4px 12px;cursor:pointer;vertical-align:middle}
+.term{border-bottom:1px dotted var(--acc);cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
+.chips span{font-size:12px;color:var(--mut);margin-right:2px}
+.chip{font:inherit;font-size:13px;background:#2c2620;color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer}
+pre.marked .ln,pre.marked .add{display:block;min-height:1.55em;white-space:pre}
+pre.marked .add{background:#2a2016;box-shadow:inset 3px 0 var(--acc);margin:0 -14px;padding:0 14px}
+pre.marked .ln{opacity:.6}
+.addkey{display:inline-block;width:12px;height:12px;background:#2a2016;box-shadow:inset 3px 0 var(--acc);vertical-align:-1px;margin-right:6px;border-radius:2px}
+details.full{background:var(--card);border-radius:12px;margin:10px 0}
+details.full summary{font-size:14px;color:var(--acc)}
+details.full pre.code{margin:0 10px 10px}
+#sheet{position:fixed;inset:0;z-index:10}
+.sh-bg{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.sh{position:absolute;left:0;right:0;bottom:0;max-height:70vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 20px calc(env(safe-area-inset-bottom) + 20px);max-width:640px;margin:0 auto}
+.sh-h{display:flex;justify-content:space-between;align-items:center}.sh-h b{font-size:19px}
+.sh p{margin:8px 0}.sh-r{display:flex;gap:10px;font-size:14px;margin:6px 0}.sh-r i{font-style:normal;color:var(--mut);width:40px;flex:none;font-weight:600}
+.sh-f{font-size:13px;color:var(--mut)}
+#gq{width:100%;font:inherit;font-size:16px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.glist{list-style:none;margin:0;padding:0}.glist li{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.glist li[hidden]{display:none}.glist li span{color:var(--mut);font-size:13px;font-family:var(--mono)}
 .end{text-align:center;padding-top:16vh}.end .big{font:600 54px var(--mono);color:var(--acc)}.end p{color:var(--mut)}
 </style>
 </head>
