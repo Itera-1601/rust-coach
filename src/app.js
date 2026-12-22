@@ -29,10 +29,18 @@
   const REACT_ORDERED = REACT_PARTS2.flatMap(p => p.ids.map(id => reactById[id]));
   REACT_ORDERED.forEach((l, i) => l.day = i + 1);
 
+  // ===== TS・Node トラック =====
+  const tsById = {};
+  TS_LESSONS.forEach(l => { tsById[l.id] = l; });
+  const TS_PARTS2 = TS_PARTS.map(p => ({ name: p.name, ids: p.ids }));
+  const TS_ORDERED = TS_PARTS2.flatMap(p => p.ids.map(id => tsById[id]));
+  TS_ORDERED.forEach((l, i) => l.day = i + 1);
+
   const TRACKS = {
     rust: { id: "rust", name: "Rust", key: "rust10:v1", lessons: RUST_ORDERED, parts: RUST_PARTS, byId: rustById,
             goal: "CLIツールとWebサーバーを書けるようになる" },
-    ts: { id: "ts", name: "TS・Node", soon: true },
+    ts: { id: "ts", name: "TS・Node", key: "rust10:ts:v1", lessons: TS_ORDERED, parts: TS_PARTS2, byId: tsById,
+          goal: "Node でAPIを作り、Docker・CI・デプロイ・リリースまで一人でできるようになる" },
     react: { id: "react", name: "React", key: "rust10:react:v1", lessons: REACT_ORDERED, parts: REACT_PARTS2, byId: reactById,
              bilingual: true, goal: { ja: "公式ドキュメント（react.dev）の Learn を一通り理解する", en: "Understand all of Learn on react.dev" } },
   };
@@ -168,7 +176,9 @@
     }
     return out + esc(code.slice(last));
   }
-  const codeBlock = (c, lang) => `<pre class="code"><code>${lang === "js" ? hlJs(c) : hl(c)}</code></pre>`;
+  // 設定ファイルやシェル：コメントだけ色を付ける
+  const hlPlain = c => esc(c).split("\n").map(line => /^\s*(#|\/\/)/.test(line) ? `<span class="c">${line}</span>` : line).join("\n");
+  const codeBlock = (c, lang) => `<pre class="code"><code>${lang === "js" || lang === "ts" ? hlJs(c) : ["sh", "json", "yaml", "dockerfile"].includes(lang) ? hlPlain(c) : hl(c)}</code></pre>`;
 
   // ---- 英単語タップ（英語モード）----
   function wrapWords(root) {
@@ -329,9 +339,10 @@
 
   function learn() {
     const l = run.l;
-    const cmp = l.compare ? `<h3 class="sec">TS / Ruby と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
+    const cmp = l.compare ? `<h3 class="sec">${T.id === "ts" ? "Rust / Ruby" : "TS / Ruby"} と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
     const marked = l.handson && /^\+/m.test(l.code);
-    const play = l.lang === "js"
+    const play = T.id === "ts" ? ""
+      : l.lang === "js"
       ? `<a class="link" href="https://${isEn() ? "" : "ja."}react.dev${l.doc}" target="_blank" rel="noopener">${ui("公式ドキュメントで読む ↗", "Read the official docs ↗")}</a>`
       : l.handson
       ? (marked ? `<p class="note"><span class="addkey"></span>色の付いた行が、このステージで追加した部分</p>` : "")
@@ -362,7 +373,7 @@
   }
 
   function ask(item, label, isReview) {
-    const q = item.q, js = item.lesson.lang === "js";
+    const q = item.q, js = T.id !== "rust";
     const choices = tx(q.choices);
     const order = choices.map((c, i) => i).sort(() => Math.random() - 0.5);
     view(`${progress()}

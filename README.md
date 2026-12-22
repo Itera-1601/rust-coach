@@ -19,7 +19,9 @@ Rust・TS/Node・React を1日5〜10分で学ぶ個人用PWA。上部のタブ�
 
 ## TS・Node タブ
 
-- 準備中（TypeScript 中級 → Node.js → TS版ハンズオン）
+- Node 入門（ゼロから14回）→ TypeScript 中級（10回）→ 現場の Web API（Express・zod・DB・ログ、6回）→ リリースと運用（Docker・CI・デプロイ・安全な停止・リリース・npm 公開、6回）
+- 教材は `tools/ts_data.py`。全コードを tsc で型チェックし、Node 22 で実行して出力とクイズの答えを確認済み（`tools/verify_ts.py`）。Dockerfile と YAML は書式のみ確認
+- 次の予定：TS版ハンズオン（grep / Shell / HTTPサーバー / Redis / Git）
 
 ## ファイル
 
