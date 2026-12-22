@@ -32,7 +32,12 @@
   // ===== TS・Node トラック =====
   const tsById = {};
   TS_LESSONS.forEach(l => { tsById[l.id] = l; });
-  const TS_PARTS2 = TS_PARTS.map(p => ({ name: p.name, ids: p.ids }));
+  const TS_PARTS2 = [
+    ...TS_PARTS.map(p => ({ name: p.name, ids: p.ids })),
+    ...TS_HANDSON_PROJECTS.map(([key, name]) => ({
+      name, handson: true, ids: TS_LESSONS.filter(l => l.handson && l.project === key).map(l => l.id)
+    }))
+  ];
   const TS_ORDERED = TS_PARTS2.flatMap(p => p.ids.map(id => tsById[id]));
   TS_ORDERED.forEach((l, i) => l.day = i + 1);
 
@@ -227,9 +232,12 @@
     $sheet.hidden = false;
   }
   // 行頭が "+" の行を「追加した行」としてハイライト
-  const markedBlock = c => `<pre class="code marked"><code>${c.split("\n").map(line =>
-    line.startsWith("+") ? `<span class="add">${hl(line.slice(1)) || " "}</span>`
-                         : `<span class="ln">${hl(line) || " "}</span>`).join("")}</code></pre>`;
+  const markedBlock = (c, lang) => {
+    const h = lang === "ts" ? hlJs : hl;
+    return `<pre class="code marked"><code>${c.split("\n").map(line =>
+      line.startsWith("+") ? `<span class="add">${h(line.slice(1)) || " "}</span>`
+                           : `<span class="ln">${h(line) || " "}</span>`).join("")}</code></pre>`;
+  };
   const playUrl = c => "https://play.rust-lang.org/?version=stable&mode=debug&edition=2021&code=" + encodeURIComponent(c);
 
   // ---- 状態の計算 ----
@@ -367,7 +375,8 @@
       : `<a class="link" href="${playUrl(l.code)}" target="_blank" rel="noopener">Playgroundで動かす ↗</a>`;
     const terms = T.id === "rust" ? TERMS.filter(g => g.first === l.id) : [];
     const chips = terms.length ? `<div class="chips"><span>今日の用語</span>${terms.map(g => `<button class="chip" data-term="${g.i}">${g.t}</button>`).join("")}</div>` : "";
-    const full = l.full ? `<details class="full"><summary>完成したコード全体（${HANDSON_FULL[l.full].trimEnd().split("\n").length}行）</summary>${codeBlock(HANDSON_FULL[l.full])}</details>` : "";
+    const fullCode = l.full ? (T.id === "ts" ? TS_HANDSON_FULL : HANDSON_FULL)[l.full] : "";
+    const full = fullCode ? `<details class="full"><summary>完成したコード全体（${fullCode.trimEnd().split("\n").length}行）</summary>${codeBlock(fullCode, l.lang)}</details>` : "";
     const tag = l.handson ? `ハンズオン　·　${l.projectName} ${l.stage} / ${l.stages}` : l.versus ? "比較で見るRust" : "";
     view(`${progress()}
       <div class="tag">Day ${l.day}${tag ? "　·　" + tag : ""}</div>
@@ -375,7 +384,7 @@
       <p class="goal">${tx(l.goal)}</p>
       ${chips}
       <ul class="points">${tx(l.points).map(p => `<li>${p}</li>`).join("")}</ul>
-      ${marked ? markedBlock(l.code) : codeBlock(l.code, l.lang)}
+      ${marked ? markedBlock(l.code, l.lang) : codeBlock(l.code, l.lang)}
       ${play}
       ${full}
       ${cmp}
