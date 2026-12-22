@@ -23,6 +23,11 @@ Rust・TS/Node・React を1日5〜10分で学ぶ個人用PWA。上部のタブ�
 - 教材は `tools/ts_data.py`。全コードを tsc で型チェックし、Node 22 で実行して出力とクイズの答えを確認済み（`tools/verify_ts.py`）。Dockerfile と YAML は書式のみ確認
 - 次の予定：TS版ハンズオン（grep / Shell / HTTPサーバー / Redis / Git）
 
+## インフラ タブ
+
+- Docker（6回）→ Kubernetes（10回）→ CI/CD（8回）→ 運用と観測（6回）。AWS（ECR・EKS・ECS）中心
+- 教材は `tools/infra_data.py`。Kubernetes の YAML は v1.37 のスキーマで検証、GitHub Actions は actionlint、compose は `docker compose config`、Terraform は構文チェック（`tools/verify_infra.py`）。実際のクラスタやクラウドでは未実行
+
 ## ファイル
 
 - `index.html` — 配信される本体（`build.py` で生成。直接編集しない）

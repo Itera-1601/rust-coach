@@ -36,6 +36,13 @@
   const TS_ORDERED = TS_PARTS2.flatMap(p => p.ids.map(id => tsById[id]));
   TS_ORDERED.forEach((l, i) => l.day = i + 1);
 
+  // ===== インフラ トラック =====
+  const infraById = {};
+  INFRA_LESSONS.forEach(l => { infraById[l.id] = l; });
+  const INFRA_PARTS2 = INFRA_PARTS.map(p => ({ name: p.name, ids: p.ids }));
+  const INFRA_ORDERED = INFRA_PARTS2.flatMap(p => p.ids.map(id => infraById[id]));
+  INFRA_ORDERED.forEach((l, i) => l.day = i + 1);
+
   const TRACKS = {
     rust: { id: "rust", name: "Rust", key: "rust10:v1", lessons: RUST_ORDERED, parts: RUST_PARTS, byId: rustById,
             goal: "CLIツールとWebサーバーを書けるようになる" },
@@ -43,8 +50,10 @@
           goal: "Node でAPIを作り、Docker・CI・デプロイ・リリースまで一人でできるようになる" },
     react: { id: "react", name: "React", key: "rust10:react:v1", lessons: REACT_ORDERED, parts: REACT_PARTS2, byId: reactById,
              bilingual: true, goal: { ja: "公式ドキュメント（react.dev）の Learn を一通り理解する", en: "Understand all of Learn on react.dev" } },
+    infra: { id: "infra", name: "インフラ", key: "rust10:infra:v1", lessons: INFRA_ORDERED, parts: INFRA_PARTS2, byId: infraById,
+             goal: "Docker・Kubernetes・CI/CD・運用で、現場のデプロイ環境を理解して回せるようになる" },
   };
-  const TAB_ORDER = ["rust", "ts", "react"];
+  const TAB_ORDER = ["rust", "ts", "react", "infra"];
   const pref = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let T = TRACKS[pref("rust10:tab")] || TRACKS.rust;
@@ -177,8 +186,15 @@
     return out + esc(code.slice(last));
   }
   // 設定ファイルやシェル：コメントだけ色を付ける
-  const hlPlain = c => esc(c).split("\n").map(line => /^\s*(#|\/\/)/.test(line) ? `<span class="c">${line}</span>` : line).join("\n");
-  const codeBlock = (c, lang) => `<pre class="code"><code>${lang === "js" || lang === "ts" ? hlJs(c) : ["sh", "json", "yaml", "dockerfile"].includes(lang) ? hlPlain(c) : hl(c)}</code></pre>`;
+  const hlPlain = (c, lang) => esc(c).split("\n").map(line => {
+    if (/^\s*(#|\/\/)/.test(line)) return `<span class="c">${line}</span>`;
+    const cm = line.match(/^(.*?\S)(\s+#\s.*)$/);   // 行末のコメント
+    let body = cm ? cm[1] : line, tail = cm ? `<span class="c">${cm[2]}</span>` : "";
+    if (lang === "yaml") body = body.replace(/^(\s*-?\s*)([\w.\-/]+)(:)(?=\s|$)/, '$1<span class="k">$2</span>$3');
+    if (lang === "dockerfile") body = body.replace(/^([A-Z]+)(?=\s)/, '<span class="k">$1</span>');
+    return body + tail;
+  }).join("\n");
+  const codeBlock = (c, lang) => `<pre class="code"><code>${lang === "js" || lang === "ts" ? hlJs(c) : ["sh", "json", "yaml", "dockerfile", "hcl"].includes(lang) ? hlPlain(c, lang) : hl(c)}</code></pre>`;
 
   // ---- 英単語タップ（英語モード）----
   function wrapWords(root) {
@@ -341,7 +357,7 @@
     const l = run.l;
     const cmp = l.compare ? `<h3 class="sec">${T.id === "ts" ? "Rust / Ruby" : "TS / Ruby"} と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
     const marked = l.handson && /^\+/m.test(l.code);
-    const play = T.id === "ts" ? ""
+    const play = T.id === "ts" || T.id === "infra" ? ""
       : l.lang === "js"
       ? `<a class="link" href="https://${isEn() ? "" : "ja."}react.dev${l.doc}" target="_blank" rel="noopener">${ui("公式ドキュメントで読む ↗", "Read the official docs ↗")}</a>`
       : l.handson
