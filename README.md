@@ -1,6 +1,6 @@
-# Rust 10分（rust-coach）
+# Code 10分（rust-coach）
 
-Rustを1日5〜10分で学ぶ個人用PWA。GitHub Pagesで公開し、iPhoneのホーム画面に追加して使う。
+Rust・TS/Node・React を1日5〜10分で学ぶ個人用PWA。上部のタブで切り替え、進捗はタブごとに保存。GitHub Pagesで公開し、iPhoneのホーム画面に追加して使う。
 
 - 全42レッスン：基礎 → 所有権 → データ設計 → 実用 → CLIを作る → Webサーバー（axum + sqlx）
 - 各パートの最後に「比較で見るRust」（TS・Rubyと比べた強み・弱み）
@@ -9,6 +9,17 @@ Rustを1日5〜10分で学ぶ個人用PWA。GitHub Pagesで公開し、iPhoneの
 - 1日の流れ：解説（TS / Ruby との比較・ありがちなバグ例つき）→ コードを読むクイズ3〜4問 → 間違えた問題の復習2問
 - 今日のぶんが終わったら「次へ進む」で先に進める
 - 記録は端末の localStorage に保存（設定からバックアップ／復元）
+
+## React タブ
+
+- react.dev の Learn の章立てに沿った34レッスン（解説・クイズは自作、各レッスンに公式ページへのリンク）
+- 日本語 / A2レベルのやさしい英語を切り替え。英語モードでは単語をタップすると日本語の意味が出る（辞書はアプリ内なのでオフラインで使える）
+- 教材は `tools/react_data.py`、英単語辞書は `tools/en_dict.py`
+- 全レッスンのコードとクイズの答えは React 19 で実行して確認済み
+
+## TS・Node タブ
+
+- 準備中（TypeScript 中級 → Node.js → TS版ハンズオン）
 
 ## ファイル
 

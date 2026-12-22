@@ -1,6 +1,7 @@
-// Rust 10分 — アプリ本体
+// Rust 10分 — アプリ本体（タブ：Rust / TS・Node / React）
 (function () {
-  const PARTS = [
+  // ===== Rust トラック =====
+  const RUST_PARTS = [
     { name: "基礎", ids: [1, 2, 3, 4, 5, 101] },
     { name: "所有権", ids: [6, 7, 8, 9, 10, 102] },
     { name: "データ設計", ids: [11, 12, 13, 14, 15, 103] },
@@ -11,17 +12,40 @@
       name, handson: true, ids: LESSONS.filter(l => l.project === key).map(l => l.id)
     }))
   ];
-  const byId = {};
+  const rustById = {};
   for (const l of LESSONS) {
     if (COMPARE[l.id] && !l.compare) l.compare = COMPARE[l.id];
     if (BUGS[l.id]) l.bug = BUGS[l.id];
     if (EXTRA_QUIZ[l.id] && l.quiz.length === 3) l.quiz.push(EXTRA_QUIZ[l.id]);
-    byId[l.id] = l;
+    rustById[l.id] = l;
   }
-  const ORDERED = PARTS.flatMap(p => p.ids.map(id => byId[id]));
-  ORDERED.forEach((l, i) => l.day = i + 1);
-  LESSONS.length = 0;
-  LESSONS.push(...ORDERED);
+  const RUST_ORDERED = RUST_PARTS.flatMap(p => p.ids.map(id => rustById[id]));
+  RUST_ORDERED.forEach((l, i) => l.day = i + 1);
+
+  // ===== React トラック =====
+  const reactById = {};
+  REACT_LESSONS.forEach(l => { l.lang = "js"; reactById[l.id] = l; });
+  const REACT_PARTS2 = REACT_PARTS.map(p => ({ name: p.name, ids: REACT_LESSONS.filter(l => l.part === p.key).map(l => l.id) }));
+  const REACT_ORDERED = REACT_PARTS2.flatMap(p => p.ids.map(id => reactById[id]));
+  REACT_ORDERED.forEach((l, i) => l.day = i + 1);
+
+  const TRACKS = {
+    rust: { id: "rust", name: "Rust", key: "rust10:v1", lessons: RUST_ORDERED, parts: RUST_PARTS, byId: rustById,
+            goal: "CLIツールとWebサーバーを書けるようになる" },
+    ts: { id: "ts", name: "TS・Node", soon: true },
+    react: { id: "react", name: "React", key: "rust10:react:v1", lessons: REACT_ORDERED, parts: REACT_PARTS2, byId: reactById,
+             bilingual: true, goal: { ja: "公式ドキュメント（react.dev）の Learn を一通り理解する", en: "Understand all of Learn on react.dev" } },
+  };
+  const TAB_ORDER = ["rust", "ts", "react"];
+  const pref = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let T = TRACKS[pref("rust10:tab")] || TRACKS.rust;
+  if (T.soon) T = TRACKS.rust;
+  let lang = pref("rust10:lang") === "en" ? "en" : "ja";
+  const isEn = () => T.bilingual && lang === "en";
+  // 日英の値 {ja, en} を、今の言語で取り出す
+  const tx = x => (x && typeof x === "object" && !Array.isArray(x) && "ja" in x) ? x[isEn() ? "en" : "ja"] : x;
+  const ui = (ja, en) => isEn() ? en : ja;
 
   // ---- 用語辞典 ----
   const TERMS = GLOSSARY.map((g, i) => ({ ...g, i }));
@@ -71,7 +95,7 @@
     if (e.target.closest("[data-close]")) $sheet.hidden = true;
   });
   function showTerm(i) {
-    const g = TERMS[i], l = byId[g.first];
+    const g = TERMS[i], l = rustById[g.first];
     const row = (k, v) => v ? `<div class="sh-r"><i>${k}</i><span>${v}</span></div>` : "";
     $sheet.innerHTML = `<div class="sh-bg" data-close></div>
       <div class="sh"><div class="sh-h"><b>${g.t}</b><button class="icon" data-close aria-label="閉じる">✕</button></div>
@@ -81,19 +105,23 @@
   }
 
   const INTERVALS = [1, 3, 7, 14, 30];
-  const KEY = "rust10:v1";
 
-  // ---- 保存 ----
-  let mem = null;
+  // ---- 保存（トラックごと）----
+  const mem = {};
   function load() {
-    try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
-    return mem || { done: {}, q: {}, streak: 0, lastDay: null };
+    try { const s = localStorage.getItem(T.key); if (s) return JSON.parse(s); } catch (e) {}
+    return mem[T.key] || { done: {}, q: {}, streak: 0, lastDay: null };
   }
   function save() {
-    mem = S;
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    mem[T.key] = S;
+    try { localStorage.setItem(T.key, JSON.stringify(S)); } catch (e) {}
   }
   let S = load();
+  function switchTrack(id) {
+    T = TRACKS[id]; setPref("rust10:tab", id);
+    if (!T.soon) S = load();
+    run = null; home();
+  }
 
   const dayNum = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
   const today = () => dayNum();
@@ -121,7 +149,57 @@
     }
     return out + esc(code.slice(last));
   }
-  const codeBlock = c => `<pre class="code"><code>${hl(c)}</code></pre>`;
+  const JS_KW = /^(const|let|var|function|return|import|export|default|from|if|else|for|of|in|new|class|extends|async|await|try|catch|throw|switch|case|break|typeof|this|true|false|null|undefined)$/;
+  function hlJs(code) {
+    const re = /(\/\/[^\n]*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(<\/?[A-Za-z][\w.]*|\/?>)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
+    let out = "", last = 0, m;
+    while ((m = re.exec(code))) {
+      out += esc(code.slice(last, m.index));
+      const t = esc(m[0]);
+      if (m[1]) out += `<span class="c">${t}</span>`;
+      else if (m[2]) out += `<span class="s">${t}</span>`;
+      else if (m[3]) out += `<span class="mac">${t}</span>`;
+      else if (m[4]) out += `<span class="n">${t}</span>`;
+      else if (JS_KW.test(m[5])) out += `<span class="k">${t}</span>`;
+      else if (/^use[A-Z]/.test(m[5])) out += `<span class="lt">${t}</span>`;
+      else if (/^[A-Z]/.test(m[5])) out += `<span class="t">${t}</span>`;
+      else out += t;
+      last = re.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  const codeBlock = (c, lang) => `<pre class="code"><code>${lang === "js" ? hlJs(c) : hl(c)}</code></pre>`;
+
+  // ---- 英単語タップ（英語モード）----
+  function wrapWords(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => n.parentElement.closest("pre, code, .w, button") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const text = node.nodeValue, re = /[A-Za-z]+(?:'[a-z]+)?/g;
+      let m, last = 0, frag = null;
+      while ((m = re.exec(text))) {
+        const key = m[0].toLowerCase();
+        if (!EN_DICT[key]) continue;
+        frag = frag || document.createDocumentFragment();
+        frag.append(text.slice(last, m.index));
+        const sp = document.createElement("span");
+        sp.className = "w"; sp.dataset.w = key; sp.textContent = m[0];
+        frag.append(sp);
+        last = m.index + m[0].length;
+      }
+      if (frag) { frag.append(text.slice(last)); node.replaceWith(frag); }
+    }
+  }
+  function showWord(w) {
+    $sheet.innerHTML = `<div class="sh-bg" data-close></div>
+      <div class="sh"><div class="sh-h"><b>${esc(w)}</b><button class="icon" data-close aria-label="閉じる">✕</button></div>
+      <p>${esc(EN_DICT[w])}</p></div>`;
+    $sheet.hidden = false;
+  }
   // 行頭が "+" の行を「追加した行」としてハイライト
   const markedBlock = c => `<pre class="code marked"><code>${c.split("\n").map(line =>
     line.startsWith("+") ? `<span class="add">${hl(line.slice(1)) || " "}</span>`
@@ -130,8 +208,8 @@
 
   // ---- 状態の計算 ----
   const isDone = id => !!S.done[id];
-  const nextLesson = () => LESSONS.find(l => !isDone(l.id));
-  const doneCount = () => LESSONS.filter(l => isDone(l.id)).length;
+  const nextLesson = () => T.lessons.find(l => !isDone(l.id));
+  const doneCount = () => T.lessons.filter(l => isDone(l.id)).length;
   const doneToday = () => Object.values(S.done).filter(d => d === today()).length;
   function currentStreak() {
     if (!S.lastDay) return 0;
@@ -139,7 +217,7 @@
   }
   function dueReviews(excludeId, max = 2) {
     const t = today(), list = [];
-    for (const l of LESSONS) {
+    for (const l of T.lessons) {
       if (!isDone(l.id) || l.id === excludeId) continue;
       l.quiz.forEach((q, i) => {
         const id = l.id + "-" + i, st = S.q[id];
@@ -160,44 +238,62 @@
   const $app = document.getElementById("app");
   const view = html => { $app.innerHTML = html; window.scrollTo(0, 0); };
 
+  function tabs() {
+    return `<nav class="tabs">${TAB_ORDER.map(id => `<button class="${T.id === id ? "on" : ""}" data-tab="${id}">${TRACKS[id].name}</button>`).join("")}</nav>`;
+  }
+
+  function header() {
+    const right = T.bilingual
+      ? `<button class="txt" data-act="lang">${isEn() ? "日本語" : "English"}</button>`
+      : T.id === "rust" ? `<button class="txt" data-act="glossary">用語集</button>` : "";
+    return `<header class="top"><h1>Code <b>10分</b></h1><div>${right}<button class="icon" data-act="settings" aria-label="設定">⋯</button></div></header>${tabs()}`;
+  }
+
   function home() {
+    if (T.soon) {
+      view(`${header()}<div class="hero"><div class="tag">準備中</div><h2>TS・Node は次の更新で追加します</h2>
+        <p>TypeScript の中級 → Node.js → ハンズオン（grep / Shell / HTTPサーバー / Redis / Git を TS で作る）の順で作成中です。</p></div>`);
+      return;
+    }
     const nx = nextLesson(), dc = doneCount(), dt = doneToday(), st = currentStreak();
     const reviews = dueReviews(null, 99).length;
+    const mins = nx && nx.handson ? 10 : 7;
     let hero;
-    if (!nx) hero = `<div class="hero"><div class="tag">完走</div><h2>全${LESSONS.length}レッスン完了！</h2><p>復習は毎日ここから続けられます。</p>${reviews ? `<button class="btn" data-act="review">復習 ${Math.min(reviews, 5)}問</button>` : ""}</div>`;
-    else if (dt > 0) hero = `<div class="hero"><div class="tag ok">今日のぶん完了 ✓</div><h2>余裕があれば次へ</h2><p>Day ${nx.day}「${nx.title}」</p><button class="btn ghost" data-open="${nx.id}">次へ進む</button></div>`;
-    else hero = `<div class="hero"><div class="tag">今日のレッスン</div><h2>Day ${nx.day}　${nx.title}</h2><p>${nx.goal}</p><button class="btn" data-open="${nx.id}">はじめる（約${nx.handson ? 10 : 7}分）</button></div>`;
+    if (!nx) hero = `<div class="hero"><div class="tag">${ui("完走", "Finished")}</div><h2>${ui(`全${T.lessons.length}レッスン完了！`, `You finished all ${T.lessons.length} lessons!`)}</h2><p>${ui("復習は毎日ここから続けられます。", "You can review here every day.")}</p>${reviews ? `<button class="btn" data-act="review">${ui("復習", "Review")} ${Math.min(reviews, 5)}</button>` : ""}</div>`;
+    else if (dt > 0) hero = `<div class="hero"><div class="tag ok">${ui("今日のぶん完了 ✓", "Done for today ✓")}</div><h2>${ui("余裕があれば次へ", "Next lesson, if you have time")}</h2><p>Day ${nx.day}「${tx(nx.title)}」</p><button class="btn ghost" data-open="${nx.id}">${ui("次へ進む", "Go next")}</button></div>`;
+    else hero = `<div class="hero"><div class="tag">${ui("今日のレッスン", "Today's lesson")}</div><h2>Day ${nx.day}　${tx(nx.title)}</h2><p>${tx(nx.goal)}</p><button class="btn" data-open="${nx.id}">${ui(`はじめる（約${mins}分）`, `Start (about ${mins} min)`)}</button></div>`;
 
-    const parts = PARTS.map(p => {
-      const ls = p.ids.map(id => byId[id]);
+    const parts = T.parts.map(p => {
+      const ls = p.ids.map(id => T.byId[id]);
       const n = ls.filter(l => isDone(l.id)).length;
       const items = ls.map(l => {
         const d = isDone(l.id), open = d || (nx && l.id === nx.id);
-        return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}" ${open ? `data-open="${l.id}"` : ""}><span class="num">${l.day}</span><span>${l.versus ? '<i class="vs">比較</i>' : ""}${l.title}</span><span class="mk">${d ? "✓" : open ? "›" : ""}</span></li>`;
+        return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}" ${open ? `data-open="${l.id}"` : ""}><span class="num">${l.day}</span><span>${l.versus ? '<i class="vs">比較</i>' : ""}${tx(l.title)}</span><span class="mk">${d ? "✓" : open ? "›" : ""}</span></li>`;
       }).join("");
-      const head = p.handson && p === PARTS.find(x => x.handson)
+      const head = p.handson && p === T.parts.find(x => x.handson)
         ? `<h3 class="sec">ネクストステップ：ハンズオン</h3><p class="note">CodeCrafters の「Build your own X」形式。実際のツールを1日1ステージずつ作っていく。</p>` : "";
-      return head + `<details ${nx && p.ids.includes(nx.id) ? "open" : ""}><summary>${p.name}<span>${n}/${ls.length}</span></summary><ul class="list">${items}</ul></details>`;
+      return head + `<details ${nx && p.ids.includes(nx.id) ? "open" : ""}><summary>${tx(p.name)}<span>${n}/${ls.length}</span></summary><ul class="list">${items}</ul></details>`;
     }).join("");
 
-    view(`
-      <header class="top"><h1>Rust <b>10分</b></h1><div><button class="txt" data-act="glossary">用語集</button><button class="icon" data-act="settings" aria-label="設定">⋯</button></div></header>
+    view(`${header()}
       <div class="stats">
-        <div><b>${st}</b><span>日連続</span></div>
-        <div><b>${dc}</b><span>/ ${LESSONS.length} 完了</span></div>
-        <div ${reviews ? 'data-act="review" class="tap"' : ""}><b>${reviews}</b><span>復習待ち${reviews ? " ›" : ""}</span></div>
+        <div><b>${st}</b><span>${ui("日連続", "day streak")}</span></div>
+        <div><b>${dc}</b><span>/ ${T.lessons.length} ${ui("完了", "done")}</span></div>
+        <div ${reviews ? 'data-act="review" class="tap"' : ""}><b>${reviews}</b><span>${ui("復習待ち", "to review")}${reviews ? " ›" : ""}</span></div>
       </div>
-      <div class="bar"><i style="width:${dc / LESSONS.length * 100}%"></i></div>
+      <div class="bar"><i style="width:${dc / T.lessons.length * 100}%"></i></div>
       ${hero}
-      <h3 class="sec">カリキュラム</h3>
+      <h3 class="sec">${ui("カリキュラム", "Lessons")}</h3>
       ${parts}
-      <p class="foot">ゴール：CLIツールとWebサーバーを書けるようになる</p>`);
+      <p class="foot">${ui("ゴール", "Goal")}：${tx(T.goal)}</p>
+      ${T.id === "react" ? `<p class="foot">${ui("章立ては react.dev の Learn に沿っています。解説とクイズはこのアプリのオリジナルです。", "The order follows Learn on react.dev. The text and quizzes are original to this app.")}</p>` : ""}`);
+    if (isEn()) wrapWords($app.querySelector(".hero"));
   }
 
   // レッスン進行
   let run = null;
   function openLesson(id) {
-    const l = LESSONS.find(x => x.id === id);
+    const l = T.lessons.find(x => x.id === id);
     const quiz = l.quiz.map((q, i) => ({ lesson: l, q, id: l.id + "-" + i }));
     run = { l, steps: ["learn", ...quiz.map(() => "quiz")], quiz, reviews: [], i: 0, qi: 0, score: 0, review: isDone(l.id) };
     if (!run.review) {
@@ -222,11 +318,11 @@
   function step() {
     const kind = run.steps[run.i];
     if (kind === "learn") return learn();
-    if (kind === "quiz") return ask(run.quiz[run.i - 1], "クイズ " + run.i + " / " + run.quiz.length);
+    if (kind === "quiz") return ask(run.quiz[run.i - 1], ui("クイズ ", "Quiz ") + run.i + " / " + run.quiz.length);
     if (kind === "rev") {
       const k = run.i - (run.reviewOnly ? 0 : 1 + run.quiz.length);
       const r = run.reviews[k];
-      return ask(r, `復習 · Day ${r.lesson.day} ${r.lesson.title}`, true);
+      return ask(r, `${ui("復習", "Review")} · Day ${r.lesson.day} ${tx(r.lesson.title)}`, true);
     }
     return finish();
   }
@@ -235,42 +331,49 @@
     const l = run.l;
     const cmp = l.compare ? `<h3 class="sec">TS / Ruby と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
     const marked = l.handson && /^\+/m.test(l.code);
-    const play = l.handson
+    const play = l.lang === "js"
+      ? `<a class="link" href="https://${isEn() ? "" : "ja."}react.dev${l.doc}" target="_blank" rel="noopener">${ui("公式ドキュメントで読む ↗", "Read the official docs ↗")}</a>`
+      : l.handson
       ? (marked ? `<p class="note"><span class="addkey"></span>色の付いた行が、このステージで追加した部分</p>` : "")
       : l.play === false
       ? `<p class="note">※ このコードは手元の <code>cargo run</code> で動かす想定です（Playgroundでは動きません）</p>`
       : `<a class="link" href="${playUrl(l.code)}" target="_blank" rel="noopener">Playgroundで動かす ↗</a>`;
-    const terms = TERMS.filter(g => g.first === l.id);
+    const terms = T.id === "rust" ? TERMS.filter(g => g.first === l.id) : [];
     const chips = terms.length ? `<div class="chips"><span>今日の用語</span>${terms.map(g => `<button class="chip" data-term="${g.i}">${g.t}</button>`).join("")}</div>` : "";
     const full = l.full ? `<details class="full"><summary>完成したコード全体（${HANDSON_FULL[l.full].trimEnd().split("\n").length}行）</summary>${codeBlock(HANDSON_FULL[l.full])}</details>` : "";
     const tag = l.handson ? `ハンズオン　·　${l.projectName} ${l.stage} / ${l.stages}` : l.versus ? "比較で見るRust" : "";
     view(`${progress()}
       <div class="tag">Day ${l.day}${tag ? "　·　" + tag : ""}</div>
-      <h2>${l.title}</h2>
-      <p class="goal">${l.goal}</p>
+      <h2>${tx(l.title)}</h2>
+      <p class="goal">${tx(l.goal)}</p>
       ${chips}
-      <ul class="points">${l.points.map(p => `<li>${p}</li>`).join("")}</ul>
-      ${marked ? markedBlock(l.code) : codeBlock(l.code)}
+      <ul class="points">${tx(l.points).map(p => `<li>${p}</li>`).join("")}</ul>
+      ${marked ? markedBlock(l.code) : codeBlock(l.code, l.lang)}
       ${play}
       ${full}
       ${cmp}
       ${l.bug ? `<h3 class="sec">${l.bug.lang} でありがちなバグ</h3>${codeBlock(l.bug.code)}<p class="bugtx">${l.bug.text}</p>` : ""}
-      <button class="btn" data-act="next">クイズへ</button>`);
-    const used = new Set();
-    $app.querySelectorAll(".goal, .points, .cmp, .bugtx").forEach(el => linkTerms(el, used));
+      <button class="btn" data-act="next">${ui("クイズへ", "Go to the quiz")}</button>`);
+    if (T.id === "rust") {
+      const used = new Set();
+      $app.querySelectorAll(".goal, .points, .cmp, .bugtx").forEach(el => linkTerms(el, used));
+    }
+    if (isEn()) $app.querySelectorAll("h2, .goal, .points").forEach(wrapWords);
   }
 
   function ask(item, label, isReview) {
-    const q = item.q;
-    const order = q.choices.map((c, i) => i).sort(() => Math.random() - 0.5);
+    const q = item.q, js = item.lesson.lang === "js";
+    const choices = tx(q.choices);
+    const order = choices.map((c, i) => i).sort(() => Math.random() - 0.5);
     view(`${progress()}
       <div class="tag ${isReview ? "rev" : ""}">${label}</div>
-      <div class="q">${q.q}</div>
-      ${q.code ? codeBlock(q.code) : ""}
-      <div class="choices">${order.map(i => `<button class="choice" data-ch="${i}">${esc(q.choices[i])}</button>`).join("")}</div>
+      <div class="q">${tx(q.q)}</div>
+      ${q.code ? codeBlock(q.code, item.lesson.lang) : ""}
+      <div class="choices">${order.map(i => `<button class="choice" data-ch="${i}">${js ? choices[i] : esc(choices[i])}</button>`).join("")}</div>
       <div id="fb"></div>`);
     const used = new Set();
-    linkTerms($app.querySelector(".q"), used);
+    if (T.id === "rust") linkTerms($app.querySelector(".q"), used);
+    if (isEn()) wrapWords($app.querySelector(".q"));
     $app.querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => {
       if ($app.querySelector(".choice.picked")) return;
       const pick = +b.dataset.ch, ok = pick === q.answer;
@@ -280,9 +383,10 @@
       if (!run.review) grade(item.id, ok);
       save();
       const last = run.i === run.steps.length - 2;
-      document.getElementById("fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><b>${ok ? "正解！" : "おしい"}</b><p>${q.why}</p></div>
-        <button class="btn" data-act="next">${last ? "おわり" : "次へ"}</button>`;
-      linkTerms(document.querySelector("#fb .fb p"), used);
+      document.getElementById("fb").innerHTML = `<div class="fb ${ok ? "ok" : "ng"}"><b>${ok ? ui("正解！", "Correct!") : ui("おしい", "Not quite")}</b><p>${tx(q.why)}</p></div>
+        <button class="btn" data-act="next">${last ? ui("おわり", "Finish") : ui("次へ", "Next")}</button>`;
+      if (T.id === "rust") linkTerms(document.querySelector("#fb .fb p"), used);
+      if (isEn()) { wrapWords(document.querySelector("#fb .fb p")); }
       document.querySelector("#fb .btn").scrollIntoView({ behavior: "smooth", block: "end" });
     }));
   }
@@ -300,19 +404,19 @@
       save();
     }
     const nx = nextLesson();
-    const more = !run.reviewOnly && nx ? `<button class="btn ghost" data-open="${nx.id}">余裕があれば次へ：Day ${nx.day} ${nx.title}</button>` : "";
+    const more = !run.reviewOnly && nx ? `<button class="btn ghost" data-open="${nx.id}">${ui("余裕があれば次へ", "Next, if you have time")}：Day ${nx.day} ${tx(nx.title)}</button>` : "";
     view(`
       <div class="end">
         <div class="big">${run.score} / ${total}</div>
-        <h2>${run.reviewOnly ? "復習おわり" : run.review ? "おさらい完了" : "今日のレッスン完了"}</h2>
-        <p>${currentStreak()} 日連続　·　${doneCount()} / ${LESSONS.length} レッスン</p>
-        <button class="btn" data-act="home">ホームへ</button>
+        <h2>${run.reviewOnly ? ui("復習おわり", "Review done") : run.review ? ui("おさらい完了", "Review done") : ui("今日のレッスン完了", "Lesson done")}</h2>
+        <p>${currentStreak()} ${ui("日連続", "day streak")}　·　${doneCount()} / ${T.lessons.length} ${ui("レッスン", "lessons")}</p>
+        <button class="btn" data-act="home">${ui("ホームへ", "Home")}</button>
         ${more}
       </div>`);
   }
 
   function glossary() {
-    const list = TERMS.map(g => ({ g, day: byId[g.first] ? byId[g.first].day : 999 }))
+    const list = TERMS.map(g => ({ g, day: rustById[g.first] ? rustById[g.first].day : 999 }))
       .sort((a, b) => a.day - b.day);
     view(`<div class="prog"><button class="icon" data-act="home" aria-label="閉じる">✕</button></div>
       <h2>用語集</h2>
@@ -333,11 +437,15 @@
       <textarea id="imp" placeholder="バックアップの文字列を貼り付け"></textarea>
       <button class="btn ghost" data-act="import">貼り付けた記録で復元</button>
       <button class="btn danger" data-act="reset">記録をすべてリセット</button>
-      <p class="foot">Rust 10分 · ${LESSONS.length} レッスン</p>`);
+      <p class="foot">${T.name} · ${T.lessons.length} レッスン</p>`);
   }
 
   // ---- イベント ----
   $app.addEventListener("click", async e => {
+    const wd = e.target.closest("[data-w]");
+    if (wd) return showWord(wd.dataset.w);
+    const tb = e.target.closest("[data-tab]");
+    if (tb) return switchTrack(tb.dataset.tab);
     const tm = e.target.closest("[data-term]");
     if (tm) return showTerm(+tm.dataset.term);
     const o = e.target.closest("[data-open]");
@@ -350,6 +458,7 @@
     else if (act === "review") reviewOnly();
     else if (act === "settings") settings();
     else if (act === "glossary") glossary();
+    else if (act === "lang") { lang = isEn() ? "ja" : "en"; setPref("rust10:lang", lang); home(); }
     else if (act === "export") {
       const s = JSON.stringify(S);
       try { await navigator.clipboard.writeText(s); a.textContent = "コピーしました ✓"; }
@@ -365,7 +474,7 @@
 
   home();
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 })();
