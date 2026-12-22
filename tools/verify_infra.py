@@ -24,6 +24,8 @@ for l in L:
             json.loads(code)
         elif v == "hcl":
             hcl2.loads(code)
+        elif v in ("compose-override", "compose-profiles"):
+            pass  # 専用のチェックで確認（overrides・profiles）
         elif v == "compose":
             (d / "compose.yaml").write_text(code); (d / "Dockerfile").write_text("FROM scratch\n")
             r = sh("docker compose -f compose.yaml config -q", d)

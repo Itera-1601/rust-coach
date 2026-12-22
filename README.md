@@ -25,7 +25,7 @@ Rust・TS/Node・React を1日5〜10分で学ぶ個人用PWA。上部のタブ�
 
 ## インフラ タブ
 
-- Docker（6回）→ Kubernetes（10回）→ CI/CD（8回）→ Terraform（7回）→ 運用と観測（5回）。AWS（ECR・EKS・ECS）中心
+- Docker（9回）→ Kubernetes（10回）→ CI/CD（8回）→ Terraform（7回）→ 運用と観測（5回）。AWS（ECR・EKS・ECS）中心
 - 教材は `tools/infra_data.py`。Kubernetes の YAML は v1.37 のスキーマで検証、GitHub Actions は actionlint、compose は `docker compose config`、Terraform は構文チェック（`tools/verify_infra.py`）。実際のクラスタやクラウドでは未実行
 
 ## ファイル

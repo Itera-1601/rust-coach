@@ -4,7 +4,7 @@
 # quiz の choices は先頭が正解
 
 PARTS = [
-  ("docker", "Docker", [1, 2, 3, 4, 5, 6]),
+  ("docker", "Docker", [1, 2, 3, 4, 5, 37, 38, 39, 6]),
   ("k8s", "Kubernetes", [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
   ("cicd", "CI/CD", [17, 18, 19, 20, 21, 22, 23, 24]),
   ("terraform", "Terraform", [27, 31, 32, 33, 34, 35, 36]),
@@ -1661,4 +1661,167 @@ resource "aws_ecs_service" "api" {
       "値そのものが Terraform の state やタスク定義に出てこない。そのために実行ロールへ secretsmanager:GetSecretValue を許可している（read_db_secret）。"),
     Q("<code>ignore_changes = [task_definition]</code> を書かずに、CI がイメージを更新すると？", ["次の terraform apply で、Terraform が古いタスク定義に戻してしまう", "何も起きない", "エラーで止まる", "両方のバージョンが動く"],
       "誰がその値を管理するかを決めておく。Terraform か CI のどちらか一方に。"),
+  ])
+
+# ───────────────────────── docker compose（追加の 3 回）─────────────────────────
+L(id=37, title="compose で毎日の開発", goal="ホットリロードとよく使うコマンド",
+  points=[
+    "ソースを変えるたびにイメージを作り直すのは遅い。<b>compose watch</b>（<code>develop.watch</code>）で、<code>src</code> の変更はコンテナにコピー（sync）し、<code>package.json</code> が変わったら作り直す（rebuild）。",
+    "コンテナの中は <code>node --watch</code> で起動しておけば、ファイルが変わると自動で再起動する。",
+    "昔ながらの方法はバインドマウント（<code>./src:/app/src</code>）。Mac では遅いことがあり、<code>node_modules</code> を上書きしてしまう事故も起きやすい。",
+    "よく使うコマンド：<code>up -d</code>（裏で起動）、<code>logs -f api</code>、<code>exec db psql</code>（動いているコンテナで実行）、<code>run --rm api npm test</code>（使い捨てのコンテナで実行）、<code>ps</code>、<code>down</code>。"
+  ],
+  lang="yaml",
+  verify="compose",
+  code=r'''# compose.yaml
+services:
+  api:
+    build: .
+    command: ["node", "--watch", "src/server.ts"]
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync          # src の変更はコンテナにコピーするだけ
+          path: ./src
+          target: /app/src
+        - action: rebuild       # 依存が変わったらイメージを作り直す
+          path: package.json
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: app
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 5s
+      retries: 10
+
+# よく使うコマンド
+#   docker compose watch                      # 起動して、変更を監視
+#   docker compose logs -f api                # api のログを追いかける
+#   docker compose exec db psql -U app app    # 動いている db で psql
+#   docker compose run --rm api npm test      # 使い捨てのコンテナでテスト
+#   docker compose down                       # 止めて削除（データは残る）''',
+  quiz=[
+    Q("<code>exec</code> と <code>run --rm</code> の違いは？", ["exec は動いているコンテナで実行、run は新しいコンテナを作って実行（--rm で終わったら削除）", "同じ", "exec は新しいコンテナを作る", "run は db にしか使えない"],
+      "マイグレーションやテストのような単発の処理は run --rm が便利。"),
+    Q("<code>package.json</code> を変えたとき、この設定では？", ["イメージが作り直される（npm ci が走る）", "ファイルがコピーされるだけ", "何も起きない", "コンテナが削除される"],
+      "依存の変更はコピーだけでは反映されないので rebuild にしている。"),
+    Q("<code>./:/app</code> とプロジェクト全体をバインドマウントしたときによくある事故は？", ["ホストの node_modules（または空）でコンテナの node_modules が上書きされ、動かなくなる", "速くなりすぎる", "ポートが変わる", "DB が消える"],
+      "回避するには /app/node_modules に別のボリュームを当てるか、src だけをマウントする（または watch を使う）。"),
+  ])
+
+L(id=38, title="環境ごとの設定と上書き", goal=".env・変数展開・override ファイル",
+  points=[
+    "<code>compose.yaml</code> と同じフォルダの <code>.env</code> は自動で読まれ、<code>${DB_PASSWORD}</code> のように展開できる。",
+    "<code>${TAG:-dev}</code> は「なければ dev」、<code>${DB_PASSWORD:?DB_PASSWORD が必要です}</code> は「なければエラーで止める」。",
+    "<code>compose.override.yaml</code> があると<b>自動で重ねて</b>読まれる（開発用の設定を置く）。別の組み合わせは <code>-f compose.yaml -f compose.ci.yaml</code> のように明示する。",
+    "<code>docker compose config</code> で、変数を展開して重ね合わせた<b>最終結果</b>を確認できる。"
+  ],
+  lang="yaml",
+  verify="compose-override",
+  code=r'''# compose.yaml（共通）
+services:
+  api:
+    image: todo-api:${TAG:-dev}
+    environment:
+      DATABASE_URL: postgres://app:${DB_PASSWORD:?DB_PASSWORD が必要です}@db:5432/app
+      LOG_LEVEL: info
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD が必要です}
+      POSTGRES_DB: app
+---
+# compose.override.yaml（開発用。自動で重なる）
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      LOG_LEVEL: debug
+---
+# .env（Git に入れない。.env.example をコミット）
+# DB_PASSWORD=secret''',
+  quiz=[
+    Q("<code>.env</code> に DB_PASSWORD がないまま <code>docker compose up</code> すると？", ["エラーで止まる（DB_PASSWORD が必要です）", "空のパスワードで起動する", "dev になる", "警告だけ出て起動する"],
+      "<code>:?</code> は「必須」。設定し忘れに起動前に気づける。"),
+    Q("TAG を設定していないとき、api のイメージは？", ["todo-api:dev", "todo-api:", "todo-api:latest", "エラー"],
+      "<code>:-</code> はデフォルト値。"),
+    Q("compose.override.yaml があるとき、api の LOG_LEVEL は？", ["debug（override の値で上書きされる）", "info", "両方", "エラー"],
+      "environment はキーごとに上書きされる。ports などのリストは足し合わされる。"),
+  ])
+
+L(id=39, title="profiles と CI での結合テスト", goal="必要なものだけ起動する・CI でも同じ環境",
+  points=[
+    "<code>profiles: [\"tools\"]</code> を付けたサービスは、普段は起動しない。<code>docker compose --profile tools up</code> のときだけ起動する（DB 管理画面やメールの確認ツールなど）。",
+    "結合テスト：<code>docker compose up -d --wait</code> で、healthcheck が通るまで待ってから次へ進める。",
+    "CI でも同じ compose を使えば、「手元では通るのに CI で落ちる」が減る。最後は <code>down -v</code> で片付ける（<code>if: always()</code> で失敗時も）。",
+    "本番には compose ではなく、ECS や Kubernetes を使うのが一般的（自動復旧・スケール・ローリング更新のため）。compose は開発とテストの道具。"
+  ],
+  lang="yaml",
+  verify="compose-profiles",
+  code=r'''# compose.yaml
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:8
+    ports:
+      - "6379:6379"
+
+  adminer:                 # DB を画面で見るツール（普段は起動しない）
+    image: adminer
+    profiles: ["tools"]
+    ports:
+      - "8081:8080"
+---
+# .github/workflows/integration.yml
+name: integration
+on: [pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --wait db redis
+      - run: npm run test:integration
+        env:
+          DATABASE_URL: postgres://app:secret@localhost:5432/app
+          REDIS_URL: redis://localhost:6379
+      - if: always()
+        run: docker compose down -v''',
+  quiz=[
+    Q("<code>docker compose up</code>（profile 指定なし）で起動するのは？", ["db と redis（adminer は起動しない）", "3 つ全部", "adminer だけ", "何も起動しない"],
+      "profiles を持つサービスは、その profile を指定したときだけ。"),
+    Q("<code>up -d --wait</code> の <code>--wait</code> は？", ["サービスが起動して healthcheck が通るまで待ってからコマンドを終える", "1 分待つ", "ログを表示し続ける", "前のコンテナが止まるのを待つ"],
+      "これがないと、DB の準備ができる前にテストが始まって落ちることがある。"),
+    Q("CI の最後の <code>if: always()</code> の意味は？", ["前のステップが失敗しても、片付け（down -v）は必ず実行する", "毎回スキップする", "成功したときだけ実行する", "並列に実行する"],
+      "GitHub のランナーは使い捨てだが、セルフホストのランナーでは片付けが大事。"),
   ])
