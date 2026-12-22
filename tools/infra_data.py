@@ -7,7 +7,8 @@ PARTS = [
   ("docker", "Docker", [1, 2, 3, 4, 5, 6]),
   ("k8s", "Kubernetes", [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
   ("cicd", "CI/CD", [17, 18, 19, 20, 21, 22, 23, 24]),
-  ("ops", "運用と観測", [25, 26, 27, 28, 29, 30]),
+  ("terraform", "Terraform", [27, 31, 32, 33, 34, 35, 36]),
+  ("ops", "運用と観測", [25, 26, 28, 29, 30]),
 ]
 
 LESSONS = []
@@ -1218,4 +1219,446 @@ kubectl scale deployment/api -n production --replicas=10''',
       "原因の調査は、ユーザーへの影響を止めてから。"),
     Q("ポストモーテムで大事な姿勢は？", ["個人を責めず、仕組みで再発を防ぐ（blameless）", "誰のミスかを明らかにする", "書かずに次へ進む", "外部に公開しない"],
       "責められると、人は情報を隠す。正直に書ける文化が、次の障害を防ぐ。"),
+  ])
+
+# ───────────────────────── Terraform（追加の 6 回）─────────────────────────
+L(id=31, title="変数・出力・locals", goal="値をハードコードしない",
+  points=[
+    "<code>variable</code> で外から値を受け取る。<code>type</code>（string・number・list(string)・map・object）と <code>validation</code> で間違った値を早めに弾く。",
+    "値は <code>terraform.tfvars</code>、<code>-var-file=prod.tfvars</code>、環境変数 <code>TF_VAR_名前</code> で渡す。",
+    "<code>locals</code> は中で使う名前付きの値（共通のタグなど）。<code>output</code> は他のモジュールや人に見せる値。",
+    "<code>sensitive = true</code> は plan の表示で値を隠すだけ。<b>state には平文で残る</b>ので、state 自体を守る（暗号化・アクセス制限）。"
+  ],
+  lang="hcl",
+  verify="hcl",
+  code=r'''# variables.tf
+variable "env" {
+  type        = string
+  description = "staging か production"
+  validation {
+    condition     = contains(["staging", "production"], var.env)
+    error_message = "env は staging か production にしてください。"
+  }
+}
+
+variable "desired_count" {
+  type    = number
+  default = 2
+}
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+
+# main.tf
+locals {
+  name = "todo-api-${var.env}"
+  tags = {
+    App         = "todo-api"
+    Environment = var.env
+    ManagedBy   = "terraform"
+  }
+}
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_ecr_repository" "api" {
+  name = local.name
+  tags = local.tags
+}
+
+# outputs.tf
+output "repository_url" {
+  value = aws_ecr_repository.api.repository_url
+}
+
+output "account_id" {
+  value = data.aws_caller_identity.current.account_id
+}''',
+  quiz=[
+    Q("<code>env = \"prod\"</code> を渡すと？", ["validation で plan の前にエラーになる", "そのまま prod という名前で作られる", "staging になる", "警告だけ"],
+      "間違いを AWS に届く前に止められる。"),
+    Q("<code>sensitive = true</code> の変数の値は state ファイルに？", ["平文で保存される（表示が隠れるだけ）", "暗号化して保存される", "保存されない", "ハッシュで保存される"],
+      "だから state は S3 の暗号化とアクセス制限で守る。秘密は Secrets Manager に置き、Terraform では ARN だけ扱うのが安全。"),
+    Q("<code>data \"aws_caller_identity\"</code> のような data ブロックは？", ["既にあるものの情報を読むだけ（作らない）", "新しいリソースを作る", "変数を定義する", "state を消す"],
+      "既存の VPC やアカウント ID などを参照するのに使う。"),
+  ])
+
+L(id=32, title="モジュールと for_each", goal="部品にして使い回す",
+  points=[
+    "<b>モジュール</b>は Terraform のファイルを入れたフォルダ。<code>variables.tf</code>（入力）・<code>main.tf</code>・<code>outputs.tf</code>（出力）の形にそろえると読みやすい。",
+    "公開モジュール（<code>terraform-aws-modules/vpc/aws</code> など）は <code>version</code> を固定して使う。勝手にメジャー更新されると壊れる。",
+    "同じものを複数作るなら <code>for_each</code>（map か set のキーで管理）。<code>count</code> は番号で管理するので、途中の要素を消すと後ろが全部作り直しになることがある。",
+    "モジュールの出力は <code>module.vpc.private_subnets</code> のように参照する。"
+  ],
+  lang="hcl",
+  verify="hcl",
+  code=r'''module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "~> 6.0"
+
+  name = "main-${var.env}"
+  cidr = "10.0.0.0/16"
+
+  azs             = ["ap-northeast-1a", "ap-northeast-1c"]
+  private_subnets = ["10.0.1.0/24", "10.0.2.0/24"]
+  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24"]
+
+  enable_nat_gateway = true
+  single_nat_gateway = var.env != "production" # staging は NAT 1 つで節約
+}
+
+# 自作モジュールを、サービスごとに for_each で作る
+module "service" {
+  source   = "./modules/ecs-service"
+  for_each = {
+    api    = { port = 3000, cpu = 256 }
+    worker = { port = 0, cpu = 512 }
+  }
+
+  name       = "${each.key}-${var.env}"
+  port       = each.value.port
+  cpu        = each.value.cpu
+  subnet_ids = module.vpc.private_subnets
+}
+
+output "service_names" {
+  value = [for k, m in module.service : m.name]
+}''',
+  quiz=[
+    Q("<code>count = 3</code> で作った 3 つのうち、真ん中を消すと？", ["3 番目が 2 番目にずれて、作り直し（削除→作成）になることがある", "真ん中だけ消える", "何も起きない", "エラー"],
+      "for_each ならキー（\"api\" など）で管理するので、他に影響しない。"),
+    Q("公開モジュールに <code>version = \"~&gt; 6.0\"</code> を付ける理由は？", ["勝手に 7.0 などのメジャー更新が入って壊れるのを防ぐ", "速くなる", "必須の項目", "最新を使うため"],
+      "~&gt; 6.0 は 6.x の範囲。上げるときは変更点を読んでから。"),
+    Q("for_each の中で今の要素のキーを参照するのは？", ["each.key", "count.index", "self.key", "for.key"],
+      "値は each.value。count のときは count.index。"),
+  ])
+
+L(id=33, title="環境の分け方", goal="staging と production を安全に分ける",
+  points=[
+    "よくある形：<code>modules/</code> に共通の部品、<code>envs/staging/</code> と <code>envs/production/</code> がそれを呼ぶ。環境ごとに<b>別の state</b>（backend の key）を持つ。",
+    "環境の違い（台数・インスタンスの大きさ・ドメイン）は、各環境の <code>main.tf</code> か <code>terraform.tfvars</code> にだけ書く。",
+    "本番はできれば <b>AWS アカウント自体を分ける</b>（AWS Organizations）。間違って staging のつもりで本番を壊す事故を防げる。",
+    "<code>terraform workspace</code> でも分けられるが、同じコード・同じ backend・同じ認証情報になりやすく、本番の分離には向かない（HashiCorp も強い分離にはおすすめしていない）。"
+  ],
+  lang="hcl",
+  verify="hcl",
+  code=r'''# フォルダ構成
+#   modules/
+#     ecs-service/   (variables.tf, main.tf, outputs.tf)
+#   envs/
+#     staging/       (main.tf, backend.tf)
+#     production/    (main.tf, backend.tf)
+
+# envs/production/backend.tf
+terraform {
+  backend "s3" {
+    bucket       = "itera-terraform-state-prod"
+    key          = "todo-api/terraform.tfstate"
+    region       = "ap-northeast-1"
+    use_lockfile = true
+  }
+}
+
+# envs/production/main.tf
+provider "aws" {
+  region = "ap-northeast-1"
+  assume_role {
+    role_arn = "arn:aws:iam::222222222222:role/terraform-deploy" # 本番アカウント
+  }
+}
+
+module "api" {
+  source        = "../../modules/ecs-service"
+  name          = "todo-api-production"
+  desired_count = 4
+  cpu           = 512
+  memory        = 1024
+  domain        = "api.example.com"
+}''',
+  quiz=[
+    Q("staging と production で state ファイルを分ける理由は？", ["片方の作業や事故が、もう片方に影響しないようにする", "速くなる", "Terraform の制限", "料金が安くなる"],
+      "1 つの state にまとめると、staging の apply で本番まで変わる可能性がある。"),
+    Q("本番の分離を一番強くする方法は？", ["AWS アカウントを分ける", "workspace を分ける", "タグを分ける", "リージョンを分ける"],
+      "認証情報も権限も別になるので、取り違えの事故が起きにくい。"),
+    Q("<code>terraform workspace</code> で環境を分けるときの注意は？", ["同じコード・backend・認証情報を共有しやすく、本番との強い分離には向かない", "使えない", "必ずアカウントが分かれる", "state が共有される"],
+      "一時的な検証環境などには便利。"),
+  ])
+
+L(id=34, title="state の操作と import", goal="既存のリソースを取り込む・安全にリファクタする",
+  points=[
+    "手で作った既存のリソースは <b>import ブロック</b>で Terraform の管理に入れる（Terraform 1.5 以降）。<code>plan -generate-config-out=generated.tf</code> でコードの下書きも作れる。",
+    "リソースの名前やモジュールの場所を変えるときは <b>moved ブロック</b>。書かないと「削除して作り直し」になり、DB なら中身が消える。",
+    "管理から外したいだけ（消したくない）なら <b>removed ブロック</b>（<code>destroy = false</code>、1.7 以降）。",
+    "<code>terraform state list / show</code> で中身を見るのは OK。state ファイルを手で編集しない。<code>-target</code> は緊急時だけ（いつも使うと state とコードがずれていく）。"
+  ],
+  lang="hcl",
+  verify="hcl",
+  code=r'''# 1. 手で作った S3 バケットを管理に入れる
+import {
+  to = aws_s3_bucket.logs
+  id = "itera-app-logs"
+}
+
+resource "aws_s3_bucket" "logs" {
+  bucket = "itera-app-logs"
+}
+
+# 2. リソースをモジュールの中に移した（作り直さない）
+moved {
+  from = aws_ecr_repository.api
+  to   = module.api.aws_ecr_repository.this
+}
+
+# 3. 管理から外すが、実物は残す
+removed {
+  from = aws_s3_bucket.old_assets
+  lifecycle {
+    destroy = false
+  }
+}
+
+# よく使うコマンド
+#   terraform plan -generate-config-out=generated.tf   # import 用のコードを下書き
+#   terraform state list                               # 管理しているリソース一覧
+#   terraform state show aws_s3_bucket.logs            # 1 つの詳細''',
+  quiz=[
+    Q("<code>aws_db_instance.main</code> を <code>aws_db_instance.primary</code> に名前だけ変えて apply すると（moved なし）？", ["古い DB を削除して新しく作る計画になる（データが消える）", "名前だけ変わる", "エラーで止まる", "何も起きない"],
+      "Terraform は名前で管理しているので「main を消して primary を作る」と解釈する。moved ブロックで「同じもの」と伝える。"),
+    Q("手で作った既存の S3 バケットを Terraform で管理したい。使うのは？", ["import ブロック", "moved ブロック", "removed ブロック", "data ブロック"],
+      "data は読むだけで管理しない。import で state に取り込む。"),
+    Q("<code>terraform apply -target=...</code> を日常的に使う問題は？", ["一部だけ反映するのでコードと実物がずれていき、次の plan で予想外の差分が出る", "遅い", "使えない", "問題ない"],
+      "Terraform 自身も「例外的な状況のため」と警告を出す。"),
+  ])
+
+L(id=35, title="CI で plan と apply", goal="PR で plan、マージで apply",
+  points=[
+    "PR を作ると CI で <code>fmt -check</code> → <code>init</code> → <code>validate</code> → <code>plan</code>。plan の結果をレビューしてからマージする。",
+    "main にマージされたら apply。本番は GitHub Environments の承認を挟む。AWS には OIDC で入る（長期のキーを置かない）。",
+    "plan を <code>-out=tfplan</code> で保存して apply すると、<b>レビューしたのと同じ変更だけ</b>が反映される（その間に誰かが変えても混ざらない）。",
+    "静的チェック：<b>tflint</b>（書き方のミス）、<b>Trivy / Checkov</b>（暗号化していない S3 などのセキュリティ）を CI に足す。"
+  ],
+  lang="yaml",
+  verify="actions",
+  code=r'''name: terraform
+on:
+  pull_request:
+    paths: ["envs/**", "modules/**"]
+  push:
+    branches: [main]
+    paths: ["envs/**", "modules/**"]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: envs/production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.TF_PLAN_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
+      - run: terraform plan -input=false -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: envs/production/tfplan
+
+  apply:
+    needs: plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: envs/production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.TF_APPLY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: envs/production
+      - run: terraform init -input=false
+      - run: terraform apply -input=false tfplan''',
+  quiz=[
+    Q("保存した plan（tfplan）を apply する利点は？", ["レビューした内容とまったく同じ変更だけが反映される", "速い", "承認が不要になる", "state が不要になる"],
+      "plan と apply の間に他の変更が入っても、勝手に混ざらない（古くなっていればエラーで止まる）。"),
+    Q("plan 用と apply 用で IAM ロールを分ける理由は？", ["PR（誰でも作れる）の plan には読み取り権限だけを与えるため", "速くなる", "必須のルール", "料金のため"],
+      "PR から書き込み権限のあるロールを使えると、悪意のある変更で本番を壊せてしまう。"),
+    Q("<code>terraform fmt -check</code> は、整形されていないファイルがあると？", ["0 以外の終了コードで失敗する（CI が止まる）", "自動で直す", "警告だけ", "何もしない"],
+      "手元では <code>terraform fmt -recursive</code> で直してからコミットする。"),
+  ])
+
+L(id=36, title="総まとめ：ECS のサービス一式", goal="現場の Terraform を通しで読む",
+  points=[
+    "ECS（Fargate）で API を動かす一式：ロググループ、実行ロール、タスク定義、セキュリティグループ、ターゲットグループ、ALB のルール、サービス。",
+    "タスク定義のコンテナ設定は <code>jsonencode</code> で書く。秘密は <code>secrets</code> で Secrets Manager の ARN を渡し、値そのものは Terraform に持たせない。",
+    "<code>deployment_circuit_breaker</code> を有効にすると、新しいタスクが起動に失敗し続けたとき自動で前のバージョンに戻る。",
+    "イメージの更新を CI（前の CI/CD の回）で行うなら、<code>lifecycle { ignore_changes = [task_definition] }</code> で Terraform と CI がぶつからないようにする。"
+  ],
+  lang="hcl",
+  verify="hcl",
+  code=r'''resource "aws_cloudwatch_log_group" "api" {
+  name              = "/ecs/${local.name}"
+  retention_in_days = 30
+}
+
+resource "aws_iam_role" "execution" {
+  name = "${local.name}-execution"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "execution" {
+  role       = aws_iam_role.execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+# secrets の値を起動時に取り出すための権限（上の管理ポリシーには含まれない）
+resource "aws_iam_role_policy" "read_db_secret" {
+  name = "read-db-secret"
+  role = aws_iam_role.execution.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = var.database_url_secret_arn
+    }]
+  })
+}
+
+resource "aws_ecs_task_definition" "api" {
+  family                   = local.name
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "256"
+  memory                   = "512"
+  execution_role_arn       = aws_iam_role.execution.arn
+
+  runtime_platform {
+    cpu_architecture        = "ARM64"
+    operating_system_family = "LINUX"
+  }
+
+  container_definitions = jsonencode([{
+    name         = "api"
+    image        = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
+    essential    = true
+    portMappings = [{ containerPort = 3000, protocol = "tcp" }]
+    environment  = [{ name = "NODE_ENV", value = "production" }]
+    secrets      = [{ name = "DATABASE_URL", valueFrom = var.database_url_secret_arn }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.api.name
+        awslogs-region        = "ap-northeast-1"
+        awslogs-stream-prefix = "api"
+      }
+    }
+  }])
+}
+
+resource "aws_security_group" "api" {
+  name   = "${local.name}-sg"
+  vpc_id = var.vpc_id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "from_alb" {
+  security_group_id            = aws_security_group.api.id
+  referenced_security_group_id = var.alb_security_group_id
+  from_port                    = 3000
+  to_port                      = 3000
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "all" {
+  security_group_id = aws_security_group.api.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "-1"
+}
+
+resource "aws_lb_target_group" "api" {
+  name        = "${local.name}-tg"
+  port        = 3000
+  protocol    = "HTTP"
+  vpc_id      = var.vpc_id
+  target_type = "ip"
+  health_check {
+    path    = "/health"
+    matcher = "200"
+  }
+}
+
+resource "aws_lb_listener_rule" "api" {
+  listener_arn = var.https_listener_arn
+  priority     = 100
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.api.arn
+  }
+  condition {
+    host_header {
+      values = [var.domain]
+    }
+  }
+}
+
+resource "aws_ecs_service" "api" {
+  name            = local.name
+  cluster         = var.cluster_arn
+  task_definition = aws_ecs_task_definition.api.arn
+  desired_count   = var.desired_count
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = var.private_subnet_ids
+    security_groups  = [aws_security_group.api.id]
+    assign_public_ip = false
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.api.arn
+    container_name   = "api"
+    container_port   = 3000
+  }
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  lifecycle {
+    ignore_changes = [task_definition] # イメージの更新は CI が行う
+  }
+}''',
+  quiz=[
+    Q("API のセキュリティグループの入口（ingress）を許可しているのは？", ["ALB のセキュリティグループからの 3000 番だけ", "インターネット全体からの 3000 番", "すべてのポート", "どこからも許可していない"],
+      "referenced_security_group_id で「ALB からだけ」に絞っている。タスクはプライベートサブネットに置き、外からは ALB 経由でしか届かない。"),
+    Q("DB のパスワードをタスクに渡す方法として、このコードがしていることは？", ["Secrets Manager の ARN を secrets で渡し、ECS が起動時に値を取り出す", "environment に平文で書く", "イメージに焼き込む", "Terraform の変数に値を入れる"],
+      "値そのものが Terraform の state やタスク定義に出てこない。そのために実行ロールへ secretsmanager:GetSecretValue を許可している（read_db_secret）。"),
+    Q("<code>ignore_changes = [task_definition]</code> を書かずに、CI がイメージを更新すると？", ["次の terraform apply で、Terraform が古いタスク定義に戻してしまう", "何も起きない", "エラーで止まる", "両方のバージョンが動く"],
+      "誰がその値を管理するかを決めておく。Terraform か CI のどちらか一方に。"),
   ])
