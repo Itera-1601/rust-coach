@@ -397,6 +397,13 @@
     if (isEn()) $app.querySelectorAll("h2, .goal, .points").forEach(wrapWords);
   }
 
+  // 問題に専用のコードがないときは、その回のコードを添える（復習では最初から開く）
+  function lessonCode(l, open) {
+    if (!l.code) return "";
+    const body = l.handson && /^\+/m.test(l.code) ? markedBlock(l.code, l.lang) : codeBlock(l.code, l.lang);
+    return `<details class="full qcode"${open ? " open" : ""}><summary>${ui("この回のコード", "Code from this lesson")}</summary>${body}</details>`;
+  }
+
   function ask(item, label, isReview) {
     const q = item.q, js = T.id !== "rust";
     const choices = tx(q.choices);
@@ -404,7 +411,7 @@
     view(`${progress()}
       <div class="tag ${isReview ? "rev" : ""}">${label}</div>
       <div class="q">${tx(q.q)}</div>
-      ${q.code ? codeBlock(q.code, item.lesson.lang) : ""}
+      ${q.code ? codeBlock(q.code, item.lesson.lang) : lessonCode(item.lesson, isReview)}
       <div class="choices">${order.map(i => `<button class="choice" data-ch="${i}">${js ? choices[i] : esc(choices[i])}</button>`).join("")}</div>
       <div id="fb"></div>`);
     const used = new Set();
