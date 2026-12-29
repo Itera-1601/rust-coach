@@ -1,6 +1,6 @@
 # Code 10分（rust-coach）
 
-Rust・TS/Node・React を1日5〜10分で学ぶ個人用PWA。上部のタブで切り替え、進捗はタブごとに保存。GitHub Pagesで公開し、iPhoneのホーム画面に追加して使う。
+Rust・TS/Node・React・インフラ・セキュリティを1日5〜10分で学ぶ個人用PWA。上部のタブで切り替え、進捗はタブごとに保存。GitHub Pagesで公開し、iPhoneのホーム画面に追加して使う。
 
 - 全42レッスン：基礎 → 所有権 → データ設計 → 実用 → CLIを作る → Webサーバー（axum + sqlx）
 - 各パートの最後に「比較で見るRust」（TS・Rubyと比べた強み・弱み）
@@ -27,6 +27,14 @@ Rust・TS/Node・React を1日5〜10分で学ぶ個人用PWA。上部のタブ�
 
 - Docker（9回）→ Kubernetes（10回）→ CI/CD（8回）→ Terraform（7回）→ 運用と観測（5回）。AWS（ECR・EKS・ECS）中心
 - 教材は `tools/infra_data.py`。Kubernetes の YAML は v1.37 のスキーマで検証、GitHub Actions は actionlint、compose は `docker compose config`、Terraform は構文チェック（`tools/verify_infra.py`）。実際のクラスタやクラウドでは未実行
+
+## セキュリティ タブ
+
+- Web 開発者向け。基礎（5回）→ Webの脆弱性（10回）→ 認証と認可（6回）→ クラウドとインフラ（7回）→ サプライチェーンとCI（4回）→ 検知と対応（4回）
+- 形式は「穴探し」：危ないコードと直したコードを読んで答える
+- ハンズオン（19ステージ）：穴だらけの TODO API を直す / JWT の検証 / シークレットスキャナ / レート制限 を TypeScript で作る。完成コードとテストは `handson-sec/`
+- 教材は `tools/sec_data.py`。TS は tsc で型チェックし Node 22 で実行して出力を確認、YAML は actionlint・Kubernetes のスキーマ、Terraform は構文、ハンズオンはテストで確認（`tools/verify_sec.py`）
+- クイズでは、その回のコードを「この回のコード」として表示（復習では最初から開く）
 
 ## ファイル
 

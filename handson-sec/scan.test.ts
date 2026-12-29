@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { entropy, scanText } from "./scan.ts";
+
+test("scan", () => {
+  assert.equal(entropy("aaaaaaaa"), 0);
+  assert.equal(entropy("abcd"), 2);
+  assert.ok(entropy("hello_world_hello_world") < 3.5);
+  assert.ok(entropy("q8Zr3LxT9vNw2KpB7mYc") > 3.5);
+  const key = "AKIA" + "ABCDEFGHIJKLMNOP";
+  assert.equal(scanText("a.ts", `const k = "${key}";`)[0].rule, "AWS アクセスキー");
+  assert.equal(scanText("a.ts", `const k = "${key}"; // secret-scan:allow`).length, 0);
+  assert.equal(scanText("a.ts", `const password = "please_change_me_please";`).length, 0);
+  assert.equal(scanText("a.ts", `const apiKey = "q8Zr3LxT9vNw2KpB7mYc";`)[0].preview, "q8Zr****************");
+  assert.equal(scanText("a.ts", "gh" + "p_" + "a".repeat(36)).length, 1);
+  const d = mkdtempSync(join(tmpdir(), "sc"));
+  mkdirSync(join(d, "node_modules")); mkdirSync(join(d, "src"));
+  writeFileSync(join(d, "node_modules/x.js"), `"${key}"`);
+  writeFileSync(join(d, "src/ok.ts"), "export const x = 1;\n");
+  let r = spawnSync("node", ["--no-warnings", "scan.ts", d], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  writeFileSync(join(d, "src/bad.ts"), `\nconst k = "${key}";\n`);
+  writeFileSync(join(d, "src/bin.dat"), Buffer.from([0, 1, ...Buffer.from(key)]));
+  r = spawnSync("node", ["--no-warnings", "scan.ts", d], { encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.trim(), "src/bad.ts:2  AWS アクセスキー  AKIA****************");
+});

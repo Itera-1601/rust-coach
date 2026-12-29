@@ -47,6 +47,11 @@
   const INFRA_PARTS2 = INFRA_PARTS.map(p => ({ name: p.name, ids: p.ids }));
   const INFRA_ORDERED = INFRA_PARTS2.flatMap(p => p.ids.map(id => infraById[id]));
   INFRA_ORDERED.forEach((l, i) => l.day = i + 1);
+  const secById = {};
+  SEC_LESSONS.forEach(l => { secById[l.id] = l; });
+  const SEC_PARTS2 = SEC_PARTS.map(p => ({ name: p.name, ids: p.ids }));
+  const SEC_ORDERED = SEC_PARTS2.flatMap(p => p.ids.map(id => secById[id]));
+  SEC_ORDERED.forEach((l, i) => l.day = i + 1);
 
   const TRACKS = {
     rust: { id: "rust", name: "Rust", key: "rust10:v1", lessons: RUST_ORDERED, parts: RUST_PARTS, byId: rustById,
@@ -57,8 +62,10 @@
              bilingual: true, goal: { ja: "公式ドキュメント（react.dev）の Learn を一通り理解する", en: "Understand all of Learn on react.dev" } },
     infra: { id: "infra", name: "インフラ", key: "rust10:infra:v1", lessons: INFRA_ORDERED, parts: INFRA_PARTS2, byId: infraById,
              goal: "Docker・Kubernetes・CI/CD・運用で、現場のデプロイ環境を理解して回せるようになる" },
+    sec: { id: "sec", name: "セキュリティ", key: "rust10:sec:v1", lessons: SEC_ORDERED, parts: SEC_PARTS2, byId: secById,
+           goal: "安全なコードを書き、レビューで穴に気づき、事故が起きたら対応できるようになる" },
   };
-  const TAB_ORDER = ["rust", "ts", "react", "infra"];
+  const TAB_ORDER = ["rust", "ts", "react", "infra", "sec"];
   const pref = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let T = TRACKS[pref("rust10:tab")] || TRACKS.rust;
@@ -365,7 +372,7 @@
     const l = run.l;
     const cmp = l.compare ? `<h3 class="sec">${T.id === "ts" ? "Rust / Ruby" : "TS / Ruby"} と比べると</h3><div class="cmp">${l.compare.map(([k, v]) => `<div><b>${k}</b><p>${v}</p></div>`).join("")}</div>` : "";
     const marked = l.handson && /^\+/m.test(l.code);
-    const play = T.id === "ts" || T.id === "infra" ? ""
+    const play = T.id === "ts" || T.id === "infra" || T.id === "sec" ? ""
       : l.lang === "js"
       ? `<a class="link" href="https://${isEn() ? "" : "ja."}react.dev${l.doc}" target="_blank" rel="noopener">${ui("公式ドキュメントで読む ↗", "Read the official docs ↗")}</a>`
       : l.handson
@@ -375,7 +382,7 @@
       : `<a class="link" href="${playUrl(l.code)}" target="_blank" rel="noopener">Playgroundで動かす ↗</a>`;
     const terms = T.id === "rust" ? TERMS.filter(g => g.first === l.id) : [];
     const chips = terms.length ? `<div class="chips"><span>今日の用語</span>${terms.map(g => `<button class="chip" data-term="${g.i}">${g.t}</button>`).join("")}</div>` : "";
-    const fullCode = l.full ? (T.id === "ts" ? TS_HANDSON_FULL : HANDSON_FULL)[l.full] : "";
+    const fullCode = l.full ? (T.id === "ts" ? TS_HANDSON_FULL : T.id === "sec" ? SEC_HANDSON_FULL : HANDSON_FULL)[l.full] : "";
     const full = fullCode ? `<details class="full"><summary>完成したコード全体（${fullCode.trimEnd().split("\n").length}行）</summary>${codeBlock(fullCode, l.lang)}</details>` : "";
     const tag = l.handson ? `ハンズオン　·　${l.projectName} ${l.stage} / ${l.stages}` : l.versus ? "比較で見るRust" : "";
     view(`${progress()}
